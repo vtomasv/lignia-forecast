@@ -1,0 +1,25 @@
+# Dependencies and generated builds
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Generated AI assets: restore with npm run prepare:ai
+/public/models/Xenova/
+/public/models/lignia-model.json
+/public/wasm/*.mjs
+/public/wasm/*.wasm
+*.part
+
+# Local exports, research sources and workstation state
+/output/
+/tmp/
+/.codex/
+/.agents/
+/.aws/
+.DS_Store
+*.log
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
