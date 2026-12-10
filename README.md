@@ -8,9 +8,11 @@ Un dashboard industrial que permite **ver lo que viene, explorar alternativas y 
 ![React 19](https://img.shields.io/badge/React-19-294b37?style=flat-square&logo=react&logoColor=white)
 ![TypeScript 5](https://img.shields.io/badge/TypeScript-5-294b37?style=flat-square&logo=typescript&logoColor=white)
 ![Transformers.js 4.3.2](https://img.shields.io/badge/Transformers.js-4.3.2-b66b2b?style=flat-square)
-![Datos simulados](https://img.shields.io/badge/Datos-100%25%20simulados-4d7594?style=flat-square)
+![Forecast simulado](https://img.shields.io/badge/Forecast-simulado-4d7594?style=flat-square)
 
 [Empezar](#empezar) · [Qué puedes explorar](#qué-puedes-explorar) · [Celular y perfiles](#del-muro-al-bolsillo) · [IA en el navegador](#ia-en-el-navegador) · [Arquitectura](#arquitectura) · [Guion de demo](#un-recorrido-de-seis-minutos)
+
+**Taller CMPC.** Desde el dashboard se puede abrir la evidencia publicada de Plywood, personalizar una vista por persona y ejecutar ejercicios de conocimiento, identidad y revisión de skills. El taller también se puede llevar en un HTML autónomo. [Guion y preparación](docs/TALLER-CMPC.md).
 
 ![Lignia Forecast en escritorio: conclusión, indicadores, historia, pronóstico y contexto del modelo](docs/screenshots/01-forecast-desktop.jpg)
 

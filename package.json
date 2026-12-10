@@ -10,6 +10,8 @@
     "prepare:ai": "node scripts/prepare-model.mjs",
     "dev": "concurrently -k \"node server/index.mjs\" \"vite --host 0.0.0.0\"",
     "build": "tsc -b && vite build",
+    "workshop:offline": "node scripts/build-workshop.mjs",
+    "workshop:browser": "npm run build && npm run workshop:offline && node scripts/workshop-browser.mjs",
     "start": "node scripts/start.mjs",
     "serve": "node server/index.mjs",
     "test": "node --test tests/*.test.mjs"

@@ -1,0 +1,191 @@
+// Datos publicados para el taller. Las cifras agrupadas conservan el alcance de cada tabla.
+export const sources = [
+  {
+    id: 'udec', author: 'Matias Ax’noil Fernández Cea', year: 2026,
+    title: 'Análisis y propuestas de mejora de la eficiencia del sistema de vapor y condensado en la Planta Plywood de CMPC',
+    publisher: 'Universidad de Concepción',
+    url: 'https://repositorio.udec.cl/items/1781d1c5-e15f-4426-8ef8-a2d0ccdd3da6',
+    pdfUrl: 'https://repositorio.udec.cl/bitstreams/87d652d3-3d11-4d81-a22f-0287d99cd24d/download',
+  },
+  {
+    id: 'zhang', author: 'Yanqing Zhang y colaboradores', year: 2026,
+    title: 'Human-Centered Explainable AI for Time Series Forecasting: A Case Study in the Pulp and Paper Industry',
+    publisher: 'Information Systems Frontiers',
+    url: 'https://doi.org/10.1007/s10796-026-10697-4',
+  },
+  {
+    id: 'atzl', author: 'Caroline Atzl y colaboradores', year: 2019,
+    title: 'Role-Tailored Map Dashboards—A New Approach for Enhancing the Forest-based Supply Chain',
+    publisher: 'ISPRS International Journal of Geo-Information, 8(1), 41',
+    url: 'https://www.mdpi.com/2220-9964/8/1/41',
+  },
+]
+
+export const datasets = [
+  {
+    id: 'consumo',
+    title: 'Vapor por m³ de chapa',
+    question: '¿En qué línea creció el consumo específico entre enero y junio de 2026?',
+    context: { plant: 'CMPC Plywood', process: 'Producción de chapa', asset: 'Líneas 1 y 2' },
+    unit: 'kg/m³', kind: 'Observado', grain: 'Mes y línea', period: 'Enero–junio de 2026',
+    sourceId: 'udec', pdfPage: 64, printedPage: '47–48', locator: 'Tabla 3.27, p. 47 (PDF 64). Acumulado en tabla 3.28, p. 48 (PDF 65).',
+    definition: 'Masa de vapor totalizada en la línea dividida por el volumen producido en el mismo período. Las filas convierten t/m³ a kg/m³ multiplicando por 1.000.',
+    limit: 'Seis agregados mensuales procedentes de 181 días. Los medidores pueden incluir otros consumidores. La humedad, el espesor, la especie, la receta y las detenciones pueden cambiar la comparación. Para investigar un turno se requieren las series de ese turno.',
+    rows: [
+      { label: 'Enero', month: '2026-01', series: 'Total', value: 897, line1: 959, line2: 833 },
+      { label: 'Febrero', month: '2026-02', series: 'Total', value: 933, line1: 967, line2: 898 },
+      { label: 'Marzo', month: '2026-03', series: 'Total', value: 943, line1: 939, line2: 946 },
+      { label: 'Abril', month: '2026-04', series: 'Total', value: 1011, line1: 949, line2: 1074 },
+      { label: 'Mayo', month: '2026-05', series: 'Total', value: 1016, line1: 941, line2: 1090 },
+      { label: 'Junio', month: '2026-06', series: 'Total', value: 1041, line1: 957, line2: 1125 },
+    ],
+    totals: {
+      steamTonnes: 312811.5, volumeM3: 321226.4, weightedKgPerM3: 974,
+      line1: { steamTonnes: 154213.5, volumeM3: 162046.2, weightedKgPerM3: 952 },
+      line2: { steamTonnes: 158598.0, volumeM3: 159180.2, weightedKgPerM3: 996 },
+    },
+    interpretation: 'Línea 2 pasó de 833 a 1.125 kg/m³ y Línea 1 de 959 a 957. La tesis informa +35,15 % para Línea 2 con los valores sin redondear. La comparación entre meses orienta la investigación de Línea 2.',
+  },
+  {
+    id: 'trampas', title: 'Trampas deficientes por sector',
+    question: '¿Qué sector concentra más trampas deficientes y cuántas se inspeccionaron allí?',
+    context: { plant: 'CMPC Plywood', process: 'Drenaje de condensado', asset: 'Trampas de vapor' },
+    unit: 'trampas', kind: 'Observado', grain: 'Sector del catastro', period: 'Catastro histórico publicado en 2026',
+    sourceId: 'udec', pdfPage: 49, printedPage: '32', locator: 'Tabla 3.14, p. 32 (PDF 49). Modos de falla en tablas P.8–P.9, p. 134 (PDF 151).',
+    definition: 'Unidades clasificadas como no operativas o deficientes. El denominador de cada sector es su total registrado.',
+    limit: 'La clasificación corresponde al levantamiento original. El costado izquierdo de AK2 y el sector Secador AK2 son entradas distintas del catastro. La fecha específica de cada inspección y su situación actual requieren una fuente adicional.',
+    rows: [
+      { label: 'Secador 27', value: 1, registered: 34 },
+      { label: 'Secador 17', value: 2, registered: 31 },
+      { label: 'Secador AK2', value: 0, registered: 22 },
+      { label: 'Secador AK1', value: 0, registered: 16 },
+      { label: 'Costado izquierdo AK2', value: 5, registered: 10 },
+      { label: 'Túnel Traviesa', value: 1, registered: 7 },
+      { label: 'Prensas', value: 0, registered: 4 },
+      { label: 'Sala de vapor', value: 0, registered: 2 },
+      { label: 'Drenaje secador AK1', value: 2, registered: 2 },
+    ],
+    totals: { registered: 128, deficient: 11, operational: 117, openOrPassing: 5, closedOrInsufficient: 6 },
+    interpretation: 'El costado izquierdo de AK2 concentra 5 de las 11 deficientes. Por proporción dentro del sector destacan las 2 de 2 del drenaje del secador AK1. El criterio elegido cambia la prioridad de revisión.',
+  },
+  {
+    id: 'estabilidad', title: 'Cambio de dispersión después del recambio',
+    question: '¿Qué cambió en presión, temperatura y consumo después del recambio de trampas?',
+    context: { plant: 'CMPC Plywood', process: 'Suministro de vapor a secadores', asset: 'Secador 27 y AK2' },
+    unit: '%', kind: 'Observado', grain: 'Línea y variable; dos ventanas del estudio', period: 'Antes y después del recambio del 28 de julio de 2026',
+    sourceId: 'udec', pdfPage: 130, printedPage: '113', locator: 'Anexo M, tablas M.1 y M.2, p. 113 (PDF 130). Alcance en pp. 114–115.',
+    definition: 'Variación porcentual de la desviación estándar = 100 × (desviación posterior / desviación anterior − 1). Los porcentajes son los impresos en M.2.',
+    limit: 'Observaciones antes/después en ventanas de distinta longitud. Las estadísticas carecen de ajuste por producto, carga y autocorrelación. Las reducciones de dispersión describen estabilidad. Un ahorro de energía necesita consumo y producción comparables.',
+    rows: [
+      { label: 'Presión · L1', line: 'Línea 1', variable: 'Presión', value: -90.4, priorSD: 0.797, laterSD: 0.0763, sdUnit: 'bar' },
+      { label: 'Temperatura · L1', line: 'Línea 1', variable: 'Temperatura', value: -81.1, priorSD: 6.99, laterSD: 1.32, sdUnit: '°C' },
+      { label: 'Consumo · L1', line: 'Línea 1', variable: 'Consumo', value: 19.9, priorSD: 2.981, laterSD: 3.575, sdUnit: 't/h' },
+      { label: 'Presión · L2', line: 'Línea 2', variable: 'Presión', value: -71.3, priorSD: 0.534, laterSD: 0.153, sdUnit: 'bar' },
+      { label: 'Temperatura · L2', line: 'Línea 2', variable: 'Temperatura', value: -49.3, priorSD: 1.41, laterSD: 0.715, sdUnit: '°C' },
+      { label: 'Consumo · L2', line: 'Línea 2', variable: 'Consumo', value: 18.6, priorSD: 1.374, laterSD: 1.629, sdUnit: 't/h' },
+    ],
+    samples: { line1: { before: 1427, after: 1070 }, line2: { before: 1229, after: 1004 } },
+    interpretation: 'En las dos líneas bajó la dispersión de presión y temperatura y subió la de consumo. La tabla permite descubrir una conclusión errónea si alguien confunde menor dispersión con ahorro.',
+  },
+  {
+    id: 'kappa', title: 'Cómo evaluaron los operadores la vista de sensores',
+    question: '¿Qué evidencia respalda ofrecer una vista de sensores al interpretar el pronóstico de kappa?',
+    context: { plant: 'Estudio sectorial de celulosa', process: 'Deslignificación', asset: 'Panel de sensores del estudio' },
+    unit: 'respuestas', kind: 'Estudio de usuarios', grain: 'Pregunta de encuesta, 8 personas', period: 'Estudio publicado en 2026',
+    sourceId: 'zhang', pdfPage: 14, printedPage: 'Artículo en línea', locator: 'Secciones 7.1 y 7.2.2, tabla 4. PDF pp. 13–14.',
+    definition: 'Número de respuestas «totalmente de acuerdo» a cada afirmación sobre el panel de sensores. La otra categoría registrada en estos tres ítems fue «parcialmente de acuerdo».',
+    limit: 'Las mismas ocho personas respondieron las tres preguntas. Sus respuestas describen la interfaz del caso industrial estudiado. Para representar niveles o predicciones de kappa de CMPC se necesitan datos locales.',
+    rows: [
+      { label: 'Comprendí la vista', value: 6, partial: 2, respondents: 8 },
+      { label: 'Me ayudó a responder', value: 6, partial: 2, respondents: 8 },
+      { label: 'Información suficiente', value: 4, partial: 4, respondents: 8 },
+    ],
+    totals: { participants: 8, mainlyUsedSensors: 7 },
+    interpretation: 'Siete de ocho participantes recurrieron principalmente a los sensores en la tarea de simulación. Ofrecer la vista como preferencia reversible y comprobar con el turno cuáles sensores necesita.',
+  },
+  {
+    id: 'potencial', title: 'Potencial térmico de aislación y mantos',
+    question: '¿Qué potencial anual estima el modelo para las dos intervenciones térmicas?',
+    context: { plant: 'CMPC Plywood', process: 'Aislación térmica', asset: 'Cañerías y válvulas' },
+    unit: 't equivalentes/año', kind: 'Modelado', grain: 'Intervención en el modelo térmico', period: 'Referencia anual de 8.400 horas',
+    sourceId: 'udec', pdfPage: 67, printedPage: '50', locator: 'Tabla 3.29, p. 50 (PDF 67). Los escenarios paramétricos figuran aparte en tabla 3.30.',
+    definition: 'Vapor equivalente recuperable estimado por el modelo superficial en el escenario de referencia.',
+    limit: 'Las cifras dependen de 8.400 horas/año y las condiciones del modelo. Para verificar el beneficio realizado se requieren termografía e indicadores posteriores. El subtotal de la fuente se calculó antes del redondeo.',
+    rows: [
+      { label: 'Aislación de cañerías', value: 2359.74 },
+      { label: 'Mantos en válvulas', value: 1289.49 },
+    ],
+    totals: { publishedSubtotal: 3649.22 },
+    interpretation: 'El estudio estima 3.649,22 t de vapor equivalente/año para ambas medidas. Registrar esa cifra como potencial modelado y pedir la medición posterior antes de informar ahorro realizado.',
+  },
+  {
+    id: 'forestal', title: 'Cambios de medio en la coordinación forestal',
+    question: '¿Cuántos cambios de medio exigiría el flujo forestal con un tablero por rol?',
+    context: { plant: 'Caso forestal de Austria', process: 'Abastecimiento y transporte de madera', asset: 'Mapa por rol' },
+    unit: 'cambios de medio', kind: 'Escenario comparado', grain: 'Flujo de información del caso', period: 'Artículo de 2019',
+    sourceId: 'atzl', pdfPage: 19, printedPage: '19', locator: 'Sección 4.4.2, figura 12 y comparación del caso, p. 19 (PDF 19).',
+    definition: 'Número de interrupciones del flujo de información al pasar de un medio a otro en el escenario descrito por los autores.',
+    limit: 'El valor con el prototipo es un escenario posible de la empresa austríaca. Para estimar un impacto en CMPC hay que contar cambios de medio y tiempos en su propia coordinación.',
+    rows: [
+      { label: 'Flujo de referencia', value: 10 },
+      { label: 'Escenario con mapa por rol', value: 2 },
+    ],
+    interpretation: 'El ejercicio pasó de 10 a 2 cambios de medio previstos. La evaluación cualitativa se hizo con cinco expertos tras dos semanas. Ninguna de esas cifras mide tiempos de espera de camiones en CMPC.',
+  },
+]
+
+
+// Los identificadores de fuentes y series se usan también como identificadores de nodo.
+// Una relación guarda el documento que la respalda y la tabla o sección en que se verificó.
+const entities = [
+  { id: 'plywood', label: 'CMPC Plywood', type: 'planta' },
+  { id: 'linea1', label: 'Línea 1 de Plywood', type: 'línea' },
+  { id: 'linea2', label: 'Línea 2 de Plywood', type: 'línea' },
+  { id: 'secador27', label: 'Secador 27', type: 'activo' },
+  { id: 'ak2', label: 'Secador AK2', type: 'activo' },
+  { id: 'chapa', label: 'Volumen de chapa producida', type: 'medida' },
+  { id: 'trampa-vapor', label: 'Trampa de vapor', type: 'clase de activo' },
+  { id: 'aislacion', label: 'Aislación de cañerías', type: 'intervención' },
+  { id: 'valvulas', label: 'Mantos en válvulas', type: 'intervención' },
+  { id: 'deslignificacion', label: 'Deslignificación del caso sectorial', type: 'proceso' },
+  { id: 'sensores', label: 'Vista de sensores para los operadores de celulosa', type: 'interfaz' },
+  { id: 'transporte', label: 'Transporte forestal del caso austríaco', type: 'proceso' },
+  { id: 'planificador', label: 'Gestores y responsables forestales del caso austríaco', type: 'rol' },
+]
+
+const links = [
+  ['plywood', 'linea1', 'incluye', 'udec', 'Tabla 3.28'],
+  ['plywood', 'linea2', 'incluye', 'udec', 'Tabla 3.28'],
+  ['linea1', 'secador27', 'incluye', 'udec', 'Tabla M.1'],
+  ['linea2', 'ak2', 'incluye', 'udec', 'Tabla M.1'],
+  ['linea1', 'consumo', 'tiene_indicador', 'udec', 'Tabla 3.27'],
+  ['linea2', 'consumo', 'tiene_indicador', 'udec', 'Tabla 3.27'],
+  ['consumo', 'chapa', 'usa_denominador', 'udec', 'Ecuación 3.18'],
+  ['plywood', 'trampas', 'tiene_catastro', 'udec', 'Tabla 3.14'],
+  ['trampas', 'trampa-vapor', 'clasifica', 'udec', 'Tablas 3.14 y P.8'],
+  ['trampas', 'secador27', 'incluye_sector', 'udec', 'Tabla 3.14'],
+  ['trampas', 'ak2', 'incluye_sector', 'udec', 'Tabla 3.14'],
+  ['secador27', 'estabilidad', 'tiene_comparacion', 'udec', 'Tablas M.1–M.2'],
+  ['ak2', 'estabilidad', 'tiene_comparacion', 'udec', 'Tablas M.1–M.2'],
+  ['plywood', 'potencial', 'tiene_estimacion', 'udec', 'Tabla 3.29'],
+  ['potencial', 'aislacion', 'modela', 'udec', 'Tabla 3.29'],
+  ['potencial', 'valvulas', 'modela', 'udec', 'Tabla 3.29'],
+  ['deslignificacion', 'kappa', 'tiene_estudio_de_uso', 'zhang', 'Secciones 7.1 y 7.2.2'],
+  ['kappa', 'sensores', 'evalua', 'zhang', 'Tabla 4'],
+  ['transporte', 'forestal', 'tiene_escenario', 'atzl', 'Sección 4.4.2 y figura 12'],
+  ['forestal', 'planificador', 'incluye_rol', 'atzl', 'Sección 4.1'],
+]
+
+export const graph = {
+  nodes: [
+    ...entities,
+    ...datasets.map(({ id, title, sourceId }) => ({ id, label: title, type: 'dataset', sourceId })),
+    ...sources.map(({ id, title }) => ({ id, label: title, type: 'fuente' })),
+  ],
+  edges: [
+    ...links.map(([from, to, relation, sourceId, locator]) => ({ from, to, relation, sourceId, locator })),
+    ...datasets.map(({ id, sourceId, locator }) => ({
+      from: id, to: sourceId, relation: 'documentado_en', sourceId, locator,
+    })),
+  ],
+}

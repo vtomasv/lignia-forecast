@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183e31">
+  <title>LignIA Forecast · Evidencia de planta</title>
+  <link rel="stylesheet" href="./workshop.css">
+</head>
+<body>
+  <a href="#contenido" class="skip-link">Saltar al contenido</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>LignIA</b><span class="brand-rule"></span><span class="brand-product">Forecast</span></div>
+    <nav aria-label="Secciones del taller" class="main-nav">
+      <a href="#explorar" data-nav="explorar">Explorar</a>
+      <a href="#conocimiento" data-nav="conocimiento">Conocimiento</a>
+      <a href="#laboratorio" data-nav="laboratorio">Laboratorio</a>
+    </nav>
+    <div class="top-actions">
+      <a href="/" id="return-app" class="return-app" hidden>Volver a Forecast ↗</a>
+      <button type="button" id="profile-button" class="profile-button" aria-haspopup="dialog" aria-controls="prefs-dialog"><span class="avatar" id="avatar" aria-hidden="true">MA</span><span id="profile-tag">Perfil de taller</span><span aria-hidden="true">⌄</span></button>
+    </div>
+  </header>
+  <main id="contenido" tabindex="-1" class="shell">
+    <noscript>Activa JavaScript en el navegador para explorar la evidencia y ejecutar las consultas del taller.</noscript>
+    <section id="explorar" aria-labelledby="explore-heading">
+      <div class="section-line"><span>CMPC Workshop</span><span class="context-rule"></span><span id="context-plant">Planta Plywood</span></div>
+      <div class="page-heading">
+        <div><h1 id="explore-heading">Evidencia de planta</h1><p class="heading-context" id="hero-context"></p></div>
+        <button id="team-view" class="subtle-button" type="button">Ver vista del equipo</button>
+      </div>
+      <div class="dashboard-grid">
+        <div class="analysis-column">
+          <section class="kpi-grid" id="kpi-grid" aria-label="Cifras del indicador"></section>
+          <section class="surface chart-card" aria-labelledby="chart-title">
+            <div class="source-select"><label for="dataset-select">Indicador</label><select id="dataset-select"></select></div>
+            <div class="chart-heading"><div><span class="eyebrow" id="chart-kind"></span><h2 id="chart-title">Consumo específico de vapor</h2><p class="chart-grain" id="chart-grain"></p></div></div>
+            <div class="plot-toolbar">
+              <div class="segmented" aria-label="Presentación de los datos">
+                <button type="button" id="graph-view" aria-pressed="true">Gráfico</button><button type="button" id="table-view" aria-pressed="false">Tabla</button>
+              </div>
+              <div class="inline-control" id="series-control"><label for="series-select">Serie</label><select id="series-select"><option value="total">Total</option><option value="all">Comparar las dos líneas</option><option value="line1">Línea 1</option><option value="line2">Línea 2</option></select></div>
+            </div>
+            <div id="chart-stage" class="chart-stage"></div>
+            <div id="table-stage" class="table-stage" hidden></div>
+            <div class="chart-footer"><div class="dataset-context" id="dataset-context"></div><button type="button" id="undo-view" class="link-button" hidden>Volver a la vista anterior</button></div>
+            <div class="source-panel" id="chart-source" tabindex="-1"><div class="source-label">Fuente</div><div><a id="source-link" rel="noopener noreferrer" target="_blank"></a><span id="source-locator"></span><p id="data-limit"></p></div></div>
+          </section>
+          <details class="spec-panel surface"><summary>Especificación Vega-Lite</summary><div class="spec-content"><p>Especificación generada para la vista actual, con valores, unidades y codificación visual.</p><button id="download-spec" class="subtle-button" type="button">Descargar JSON</button><pre id="spec-json" tabindex="0"></pre></div></details>
+        </div>
+        <aside class="conversation surface" aria-labelledby="assistant-heading">
+          <div class="conversation-head"><span class="agent-insignia" aria-hidden="true">✳</span><div><h2 id="assistant-heading">Consulta de planta</h2><span class="conversation-label">Asistente local de evidencia</span></div></div>
+          <div class="conversation-inner">
+            <div class="mode-control"><label for="mode-select">Modo de consulta</label><select id="mode-select"><option value="agent">Agente</option><option value="bot">Bot</option></select></div>
+            <p id="mode-description" class="mode-description"></p>
+            <form id="request-form"><label for="question-input" class="eyebrow">Tu pregunta</label><textarea id="question-input" rows="3" maxlength="700" placeholder="¿Cómo cambió el consumo de vapor?" required></textarea><button class="primary-button" type="submit" id="submit-query">Consultar <span aria-hidden="true">↗</span></button></form>
+            <div class="suggestions"><h3>Probar una pregunta</h3><div id="quick-questions"></div></div>
+            <div class="run-panel" id="run-panel" hidden>
+              <div class="run-heading"><h3>Pasos de la consulta</h3><span id="run-state" role="status"></span></div>
+              <div class="run-controls"><button type="button" id="pause-run" class="subtle-button">Pausar</button><button type="button" id="cancel-run" class="link-button">Detener</button></div>
+              <ol class="trace" id="run-trace"></ol>
+              <div class="answer" id="answer-panel" aria-live="polite" aria-atomic="true" hidden><div class="eyebrow" id="answer-label"></div><p id="answer-text"></p><div id="answer-sources"></div></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section id="conocimiento" aria-label="Conocimiento" hidden></section>
+    <section id="laboratorio" aria-label="Laboratorio" hidden></section>
+  </main>
+  <div class="snackbar" id="notice" role="status" aria-live="polite" hidden></div>
+  <dialog id="prefs-dialog" class="prefs-dialog" aria-labelledby="prefs-heading">
+    <div class="dialog-body"><div class="dialog-heading"><span class="eyebrow">Personalización</span><button type="button" aria-label="Cerrar preferencias" id="close-prefs" class="icon-button">×</button></div>
+      <h2 id="prefs-heading">Mi vista de trabajo</h2>
+      <label class="field">Persona del taller<select id="persona-select"></select></label><p id="persona-role" class="profile-note"></p>
+      <div class="pref-divider"></div>
+      <label class="field">Indicador de inicio<select id="pref-dataset"></select></label>
+      <div class="pref-pair">
+        <label class="field">Presentación<select id="pref-display"><option value="chart">Gráfico</option><option value="table">Tabla</option></select></label>
+        <label class="field">Marca del gráfico<select id="pref-mark"><option value="auto">Según el indicador</option><option value="line">Líneas</option><option value="bar">Barras</option><option value="point">Puntos</option></select></label>
+      </div>
+      <label class="field" id="pref-series-field">Serie o comparación<select id="pref-series"><option value="total">Total</option><option value="all">Comparar las dos líneas</option><option value="line1">Línea 1</option><option value="line2">Línea 2</option></select></label>
+      <p class="scope-help" id="pref-scope"></p>
+      <div class="dialog-actions"><button type="button" id="save-profile" class="primary-button">Guardar en mi perfil</button><button type="button" id="save-session" class="subtle-button">Solo en esta sesión</button></div>
+      <details class="personal-skills"><summary>Mis skills de lectura</summary>
+        <p>Guarda una consulta visual reutilizable con el indicador, la marca y la serie elegidos.</p>
+        <label class="field">Nombre del skill<input id="skill-name" type="text" maxlength="60" placeholder="Ej. Revisar vapor de línea 2"></label>
+        <button type="button" id="save-skill" class="subtle-button">Crear skill personal</button>
+        <ul id="skill-list"></ul><p id="skill-feedback" role="status"></p>
+      </details>
+      <button type="button" id="reset-profile" class="link-button reset-pref">Restablecer mi perfil</button>
+    </div>
+  </dialog>
+  <script src="./vendor/vega.min.js"></script>
+  <script src="./vendor/vega-lite.min.js"></script>
+  <script type="module" src="./workshop.mjs"></script>
+</body></html>
