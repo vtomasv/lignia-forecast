@@ -5,8 +5,8 @@ if ! command -v node >/dev/null 2>&1; then
     source "$HOME/.nvm/nvm.sh"
   fi
 fi
-if ! command -v node >/dev/null 2>&1; then
-  print 'Necesitas Node.js 22 o superior para iniciar Lignia.'
+if ! command -v node >/dev/null 2>&1 || ! node -e 'const [major,minor]=process.versions.node.split(".").map(Number);process.exit(major>22 || major===22 && minor>=18 ? 0 : 1)'; then
+  print 'Necesitas Node.js 22.18 o superior para iniciar Lignia.'
   print 'Instálalo desde https://nodejs.org y vuelve a abrir este archivo.'
   read -k 1 '?Presiona una tecla para cerrar…'
   exit 1

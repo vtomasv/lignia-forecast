@@ -1,7 +1,169 @@
-import {useEffect,useRef,useState} from 'react';
+import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import {Check,Copy,ExternalLink,Monitor,ShieldCheck,Smartphone,X} from 'lucide-react';
-import type {CanvasState} from '../types';
-export function chartLink(base:string,state:CanvasState){const query=new URLSearchParams({join:'1',role:'viewer',focus:'chart',view:state.view,sensor:state.sensor,scenario:state.scenario,horizon:String(state.horizon),history:String(state.history),waterTarget:String(state.waterTarget),pulseMode:state.pulseMode});return `${base}?${query.toString()}`;}
-export function QR({url,size=140}:{url:string;size?:number}){const [data,setData]=useState('');useEffect(()=>{let current=true;QRCode.toDataURL(url,{width:size*2,margin:1,errorCorrectionLevel:'M',color:{dark:'#203c30',light:'#ffffff'}}).then(d=>{if(current)setData(d);});return()=>{current=false;};},[url,size]);return data?<img src={data} alt="Código QR de acceso a Lignia" width={size} height={size}/>:<div style={{width:size,height:size}}/>;}
-export function ShareModal({base,state,onClose,refresh,urls,initialMode='join'}:{base:string;state:CanvasState;onClose:()=>void;refresh:()=>void;urls:{url:string;name:string}[];initialMode?:'join'|'chart'}){const [mode,setMode]=useState<'join'|'chart'|'display'>(initialMode);const [override,setOverride]=useState('');const [copied,setCopied]=useState(false);const dialogRef=useRef<HTMLElement>(null);useEffect(()=>{const previous=document.activeElement as HTMLElement;dialogRef.current?.focus();const listener=(event:KeyboardEvent)=>{if(event.key==='Escape')onClose();if(event.key==='Tab'&&dialogRef.current){const controls=dialogRef.current.querySelectorAll<HTMLElement>('button,input,a[href]');const first=controls[0],last=controls[controls.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}};document.addEventListener('keydown',listener);return()=>{document.removeEventListener('keydown',listener);previous?.focus();};},[]);const origin=override.trim().replace(/\/$/,'')||base;const suffix=mode==='chart'?chartLink('',state):mode==='display'?'?role=display':'?join=1';const url=origin+suffix;return <div className="modal-backdrop" onClick={onClose}><section ref={dialogRef} tabIndex={-1} className="modal share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title" onClick={e=>e.stopPropagation()}><button className="icon-button modal-close" aria-label="Cerrar acceso móvil" onClick={onClose}><X size={19}/></button><span className="eyebrow">DEL MURO AL BOLSILLO</span><h2 id="share-title">Tu próxima decisión,<br/>en cualquier pantalla.</h2><p>Conecta el notebook y el celular a la misma red. Escanea y elige cómo participar.</p><div className="share-tabs segmented">{[['join','Dashboard'],['chart','Solo este gráfico'],['display','Proyección']].map(([v,t])=><button key={v} className={mode===v?'active':''} onClick={()=>setMode(v as typeof mode)}>{t}</button>)}</div><div className="qr-stage"><QR url={url} size={208}/><span>{mode==='chart'?`${state.view==='forecast'?'Forecast':state.view} · ${state.sensor}`:mode==='display'?'Pantalla compartida':'Acceso a Lignia Forecast'}</span></div><div className="url-copy"><code>{url}</code><button className="icon-button" aria-label="Copiar enlace" onClick={()=>{const done=()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);};if(navigator.clipboard){navigator.clipboard.writeText(url).then(done).catch(()=>{});}else{const field=document.createElement('textarea');field.value=url;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();if(document.execCommand('copy'))done();field.remove();}}}>{copied?<Check size={16}/>:<Copy size={16}/>}</button><a href={url} target="_blank" rel="noreferrer" className="icon-button" aria-label="Abrir enlace"><ExternalLink size={16}/></a></div><div className="share-role-list"><div><ShieldCheck size={18}/><span><b>Administrador</b>Dirige el canvas en todos los dispositivos.</span></div><div><Smartphone size={18}/><span><b>Visualizador</b>Explora en su celular, con una capa personal.</span></div><div><Monitor size={18}/><span><b>Proyección</b>Sigue los cambios del administrador.</span></div></div><details className="network-options"><summary>Cambié de red o el QR no conecta</summary><p>Mantén la web abierta y permite conexiones entrantes de Node si macOS lo solicita. Algunos puntos de acceso aíslan los dispositivos.</p><button className="text-button" onClick={refresh}>Actualizar direcciones de red</button>{urls.map(u=><button className="network-address" key={u.url} onClick={()=>setOverride(u.url)}>{u.name} · {u.url}</button>)}<label>Dirección manual<input value={override} onChange={e=>setOverride(e.target.value)} placeholder="http://IP-del-notebook:4173"/></label></details><p className="modal-note">Perfiles simulados para la charla · sin credenciales reales</p></section></div>}
+import { Check, Copy, ExternalLink, ArrowUpRight, RefreshCw } from 'lucide-react';
+import type { CanvasState } from '../types';
+import type { AppSession } from '../useLignia';
+import { Modal, type DialogProps } from './Dialogs';
+
+export function chartLink(base: string, state: CanvasState) {
+  const query = new URLSearchParams({ join: '1', view: state.view });
+  // Share only the filters relevant to this chart. Do not encode a private
+  // heading, a shift note, a custom formula or filters from another view.
+  const fields: Record<CanvasState['view'], (keyof CanvasState)[]> = {
+    consumo: ['start', 'end', 'lines', 'table', 'chartType', 'showProjection', 'showTrackRecord'],
+    forecast: ['sensor', 'scenario', 'history', 'horizon', 'showTrackRecord', 'showNeighbors'],
+    pulse: ['pulseMode', 'subset'],
+    water: ['waterTarget'],
+    production: [],
+    trampas: ['showRates', 'table'],
+    estabilidad: ['lines', 'table'],
+    potencial: ['table'],
+    formacion: ['table'],
+  };
+  query.set('zoom', String(state.zoom));
+  for (const key of fields[state.view]) {
+    const value = state[key];
+    if (value !== undefined) query.set(key, String(value));
+  }
+  return base + '/?' + query.toString();
+}
+export function QR({ url, size = 112 }: { url: string; size?: number }) {
+  const [data, setData] = useState('');
+  useEffect(() => {
+    let current = true;
+    setData('');
+    if (!/^https?:\/\//i.test(url)) return;
+    QRCode.toDataURL(url, {
+      width: Math.max(400, size * 3),
+      margin: 3,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#203c30', light: '#ffffff' },
+    })
+      .then((d) => {
+        if (current) setData(d);
+      })
+      .catch(() => {
+        if (current) setData('');
+      });
+    return () => {
+      current = false;
+    };
+  }, [url, size]);
+  return data ? (
+    <img src={data} alt="Código QR para conectar el móvil con Dot" width={size} height={size} />
+  ) : (
+    <div style={{ width: size, height: size }} />
+  );
+}
+export function Pocket({ app, open }: { app: AppSession; open: () => void }) {
+  return (
+    <button className="panel pocket" onClick={open} aria-label="Conectar celular por QR">
+      <QR url={app.network.preferredUrl + '/?join=1'} size={104} />
+      <span>
+        <strong>Dot en tu móvil</strong>
+        <span>Escanea y habla con Dot.</span>
+        <b>
+          Conectar móvil <ArrowUpRight size={15} />
+        </b>
+      </span>
+    </button>
+  );
+}
+export function Share({ app, close, chart = false }: DialogProps & { chart?: boolean }) {
+  const [mode, setMode] = useState(chart ? 'chart' : 'join'),
+    [manual, setManual] = useState(''),
+    [copied, setCopied] = useState(false);
+  let base = app.network.preferredUrl;
+  try {
+    const url = new URL(manual);
+    if (['http:', 'https:'].includes(url.protocol)) base = url.origin;
+  } catch {}
+  const url =
+    mode === 'chart'
+      ? chartLink(base, app.state)
+      : base + (mode === 'display' ? '/?role=display' : '/?join=1');
+  async function copy() {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      ok = true;
+    } catch {
+      const input = document.querySelector<HTMLInputElement>('#share-url');
+      input?.select();
+      ok = document.execCommand('copy');
+    }
+    setCopied(ok);
+  }
+  return (
+    <Modal title="Conecta tu móvil" close={close}>
+      <p>
+        En la misma red, escanea el código y elige tu perfil. El administrador necesita el PIN de la consola
+        para dirigir la planta desde otro dispositivo.
+      </p>
+      <div className="stack">
+        <div className="segmented spread">
+          {[
+            ['join', 'Mi Dot'],
+            ['chart', 'Esta vista'],
+            ['display', 'Modo planta'],
+          ].map(([v, t]) => (
+            <button
+              key={v}
+              className={mode === v ? 'selected' : ''}
+              onClick={() => {
+                setMode(v);
+                setCopied(false);
+              }}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <div className="qr-stage">
+          <QR url={url} size={228} />
+          <strong>
+            {mode === 'display'
+              ? 'Pantalla de solo lectura'
+              : mode === 'chart'
+                ? 'Copia privada de tus filtros'
+                : 'Acceso personal a Dot'}
+          </strong>
+        </div>
+        <div className="url-line">
+          <input id="share-url" value={url} readOnly aria-label="Enlace de conexión" />
+          <button className="icon-button" aria-label="Copiar enlace" onClick={copy}>
+            {copied ? <Check size={17} /> : <Copy size={17} />}
+          </button>
+          <a className="icon-button" target="_blank" rel="noreferrer" href={url} aria-label="Abrir enlace">
+            <ExternalLink size={17} />
+          </a>
+        </div>
+        <details className="disclosure">
+          <summary>Dirección de red y acceso por voz</summary>
+          <p>
+            Para el micrófono directo usa HTTPS de confianza. En una red HTTP puedes adjuntar audios o usar el
+            dictado del teclado.
+          </p>
+          <button className="link" onClick={app.refreshNetwork}>
+            <RefreshCw size={15} />
+            Actualizar red
+          </button>
+          {app.network.urls.map((item) => (
+            <button className="link" key={item.url} onClick={() => setManual(item.url)}>
+              {item.name} · {item.url}
+            </button>
+          ))}
+          <label>
+            Dirección manual
+            <input
+              type="url"
+              value={manual}
+              onChange={(e) => setManual(e.target.value)}
+              placeholder="https://planta.ejemplo.cl"
+            />
+          </label>
+        </details>
+      </div>
+    </Modal>
+  );
+}

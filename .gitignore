@@ -23,3 +23,9 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Datos locales de Dot y certificados TLS
+/.lignia/
+*.sqlite*
+*.pem
+*.key

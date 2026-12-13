@@ -1,11 +1,11 @@
 # Taller CMPC · LignIA Forecast
 
-El taller parte del tablero de LignIA y abre una vista de evidencia industrial con perfiles personales. En la aplicación, elegir **Taller CMPC**. El enlace pasa el modo de participación como sugerencia de presentación. Las operaciones personales del taller suceden en el navegador del participante y el tablero simulado conserva su circuito de sincronización.
+El taller parte del tablero de LignIA y abre una vista de evidencia industrial con perfiles personales. En la aplicación, elegir **Taller CMPC**. El enlace pasa el modo de participación como sugerencia de presentación. Las operaciones personales del taller suceden en el navegador del participante y el panel de planta conserva su propia sesión y su bitácora en SQLite.
 
 ## Abrir una demostración
 
-- Con Node 22 o superior, instalar las dependencias bloqueadas con `npm ci` y ejecutar `npm run dev`. Abrir la dirección que imprime Vite y seleccionar **Taller CMPC**, o entrar en `/workshop/`.
-- Para el servidor de LignIA, usar `npm run build` y `npm start`. El nuevo contenido vive en `dist/workshop/`.
+- Con Node 22.18 o superior, instalar las dependencias bloqueadas con `npm ci` y ejecutar `npm run dev`. Abrir la dirección que imprime Vite y seleccionar **Taller CMPC**, o entrar en `/workshop/`.
+- Para el servidor de LignIA, usar `npm start`. El nuevo contenido vive en `dist/workshop/`.
 - Para proyectar sin servidor, ejecutar `npm run workshop:offline` y abrir `dist/LignIA_Taller_CMPC.html` en un navegador moderno. Incluye datos, controles, Vega 5.25.0, Vega-Lite 5.8.0 y las licencias BSD. Los enlaces a documentos externos requieren conexión cuando se abren. Copiar el archivo conserva la demo inicial. Los datos que escriba el participante pertenecen al almacenamiento de su navegador y origen.
 - Para ensayar las firmas, usar un navegador con WebCrypto en un contexto seguro, por ejemplo localhost en el equipo que presenta o HTTPS. Un teléfono conectado a una dirección HTTP de la red local puede consultar las fuentes y carecer de la función de firma. La pestaña muestra el estado de esa capacidad.
 

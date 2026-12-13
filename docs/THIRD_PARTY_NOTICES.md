@@ -1,6 +1,6 @@
 # Componentes de terceros
 
-Esta demo incluye copias locales de un modelo de embeddings y de los motores que lo ejecutan en el navegador. No se modificaron sus pesos ni sus archivos de ejecución. Las acciones y respuestas de Lignia son código propio de la demo.
+El simulador ofrece la opción de instalar un modelo de embeddings y los motores que lo ejecutan en el navegador. El preparador conserva los pesos y archivos de ejecución originales. Dot utiliza también un servicio remoto de OpenAI cuando está configurado.
 
 ## Modelo multilingüe
 
@@ -10,7 +10,7 @@ Esta demo incluye copias locales de un modelo de embeddings y de los motores que
 - **Texto completo:** [public/models/license.txt](../public/models/license.txt), disponible en la app en `/models/license.txt`.
 - **Fuentes:** [ficha original y licencia](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [ficha de la conversión ONNX](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2), [revisión distribuida](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/tree/2c4055b12046f11709e9df2c122e59ffbdc2f900).
 
-La revisión fija, los tamaños y los hashes SHA256 se incluyen en [scripts/prepare-model.mjs](../scripts/prepare-model.mjs). Al ejecutar `npm run prepare:ai`, se genera localmente `public/models/lignia-model.json` con el manifiesto de los activos preparados. La demo calcula similitud semántica sobre estos embeddings; las respuestas operacionales están preparadas y todos los datos de planta son simulados.
+La revisión fija, los tamaños y los hashes SHA256 se incluyen en [scripts/prepare-model.mjs](../scripts/prepare-model.mjs). Al ejecutar `npm run prepare:ai`, se genera localmente `public/models/lignia-model.json` con el manifiesto de los activos preparados. El modelo local calcula similitud semántica para las intenciones del simulador. El caso histórico de CMPC se documenta en el [catálogo de fuentes](../server/catalog.mjs).
 
 ## ONNX Runtime Web
 
@@ -26,3 +26,7 @@ La revisión fija, los tamaños y los hashes SHA256 se incluyen en [scripts/prep
 La aplicación usa `@huggingface/transformers` versión `4.3.2`, de Hugging Face y colaboradores, bajo Apache License 2.0. El texto completo de esa licencia es el mismo incluido en `/models/license.txt`; el paquete original conserva además su archivo `LICENSE` en `node_modules/@huggingface/transformers/`.
 
 Fuente: [repositorio oficial de Transformers.js](https://github.com/huggingface/transformers.js).
+
+## Herramientas de prueba
+
+Las pruebas emplean Playwright Core y jsQR con licencia Apache-2.0, junto con PNGJS y Ajv con licencia MIT. Los paquetes y sus versiones están fijados en [package-lock.json](../package-lock.json). Se usan durante la verificación de los navegadores y del contrato OpenAPI.

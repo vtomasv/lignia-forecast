@@ -25,3 +25,7 @@ jobs:
         run: npm run build
       - name: Test data, commands and live sessions
         run: npm test
+      - name: Test mobile QR, wall, Dot and decision review
+        run: npm run test:e2e
+      - name: Test responsive forecast and chart labels in Chromium
+        run: npm run test:canvas

@@ -17,7 +17,8 @@ if (buildCode !== 0) process.exit(buildCode);
 const server = createLigniaServer();
 try {
   const info = await server.start();
-  console.log(`\nLIGNIA FORECAST · DEMO LOCAL\n\nNotebook: http://localhost:${info.port}\nCelular:  ${info.preferredUrl}\n\nConecta el celular y el notebook a la misma red.\nEscanea este QR para elegir tu perfil:\n`);
+  console.log(server.announcement);
+  console.log(`\nLIGNIA FORECAST · DEMO LOCAL\n\nNotebook: ${info.localUrl}\nCelular:  ${info.preferredUrl}\n\nConecta el celular y el notebook a la misma red.\nEscanea este QR para elegir tu perfil:\n`);
   console.log(await QRCode.toString(`${info.preferredUrl}/?join=1`, { type: 'terminal', small: true, errorCorrectionLevel: 'M' }));
   if (info.urls.length > 1) {
     console.log('Otras conexiones disponibles:');
