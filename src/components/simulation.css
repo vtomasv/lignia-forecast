@@ -1,0 +1,1278 @@
+/* The conclusion and its four supporting numbers sit above the primary plot. */
+.simulator {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr));
+  gap: 10px;
+}
+.metrics .metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 13px clamp(11px, 1.04vw, 20px);
+  font-size: 11.5px;
+  color: #53634d;
+  line-height: 1.32;
+  text-align: left;
+  font-weight: 515;
+  overflow: hidden;
+}
+.metric strong {
+  font: 815 clamp(25px, 1.98vw, 39px)/1.12 var(--heading);
+  letter-spacing: -0.05em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.metric strong small {
+  font:
+    560 0.42em 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: 0;
+  color: #56664f;
+}
+.metric > span:last-of-type {
+  font-size: 10.7px;
+  font-weight: 455;
+  color: #586550;
+}
+.metrics .at-risk {
+  background: #fffdf8;
+  border-color: #dfb78d;
+  color: var(--risk-text);
+}
+.at-risk strong {
+  color: var(--risk-text);
+}
+.metrics .projected {
+  background: #f8fbf6;
+  border-color: #cbdcc7;
+}
+.projected strong {
+  color: var(--future);
+}
+.metric .sparkline,
+.metric .gauge,
+.metric .tally,
+.metric .metric-clock,
+.metric .micro {
+  position: absolute;
+  right: 12px;
+  top: 48%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.metric .sparkline,
+.metric .micro {
+  width: 30%;
+  opacity: 0.8;
+}
+.metric .gauge {
+  width: 26%;
+  height: 5px;
+  border-radius: 8px;
+  background: #e9ede4;
+  overflow: hidden;
+}
+.gauge i {
+  display: block;
+  height: 100%;
+  background: #99a18a;
+  border-radius: 8px;
+}
+.metric .metric-clock {
+  color: #bd793a;
+  opacity: 0.34;
+}
+.metric .tally {
+  display: grid;
+  grid-template-columns: repeat(5, 5px);
+  gap: 3px;
+}
+.tally i {
+  background: #989c88;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.tally i:last-child {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #c5cbbe;
+}
+.chart-card {
+  padding: 17px clamp(15px, 1.43vw, 26px) 0;
+  overflow: hidden;
+}
+.chart-heading,
+.mini-key,
+.mini-key span,
+.forecast-tools,
+.chart-tools,
+.filter-row,
+.filter-row label,
+.chart-footnote,
+.chart-footnote span,
+.neighbors-head,
+.neighbors button > span:first-child,
+.scenario button > span,
+.outlook-row > span,
+.probe-card > div {
+  display: flex;
+  align-items: center;
+}
+.chart-heading,
+.chart-footnote,
+.neighbors button > span:first-child,
+.probe-card > div {
+  justify-content: space-between;
+  gap: 10px;
+}
+.chart-heading h2 {
+  font:
+    535 14px/1.4 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+.chart-heading h2 b {
+  font-weight: 760;
+}
+.chart-heading p {
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+.mini-key {
+  gap: 13px;
+  margin-top: 5px;
+}
+.mini-key span {
+  font-size: 10.3px;
+  gap: 5px;
+  color: #55624f;
+}
+.mark {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 21px;
+  height: 0;
+  border-top: 2px solid var(--history);
+}
+.mini-key .mark {
+  width: 15px;
+}
+.mark.future {
+  border-color: var(--future);
+  border-style: dashed;
+  border-width: 2px 0 0;
+}
+.mark.band {
+  height: 8px;
+  background: var(--band);
+  border: none;
+  border-radius: 2px;
+}
+.mark.prior {
+  border-top: 2px dotted var(--blue);
+}
+.mark.risk {
+  border-color: var(--orange);
+}
+.mark.limit {
+  border-top: 2px dashed var(--orange);
+}
+.mark.choice {
+  border-top: 3px solid var(--future);
+}
+.mark.alt {
+  border-top: 2px dashed var(--alternative);
+}
+.chart-tools,
+.forecast-tools {
+  gap: 8px;
+}
+.forecast-tools {
+  flex-direction: row-reverse;
+}
+.chart-tools {
+  gap: 2px;
+}
+.chart-tools .segmented {
+  margin-right: 5px;
+}
+.chart-tools .segmented button {
+  padding: 5px 8px;
+}
+.chart-tools .icon-button.framed {
+  background: white;
+}
+.chart-card .finding {
+  background: var(--risk-wash);
+  color: var(--risk-text);
+  font-size: 10.9px;
+  font-weight: 520;
+  padding: 6px 9px;
+  gap: 7px;
+  border-radius: 5px;
+  line-height: 1.3;
+  text-align: left;
+  margin-top: 11px;
+}
+.finding i {
+  background: var(--orange);
+  flex-shrink: 0;
+}
+.finding svg {
+  margin-left: 5px;
+}
+.plot {
+  position: relative;
+  width: 100%;
+  height: clamp(262px, calc(100dvh - 509px), 480px);
+  margin-top: 9px;
+  isolation: isolate;
+}
+.plot svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.plot [role='slider'] {
+  cursor: crosshair;
+}
+.plot text,
+.water-panel text {
+  font-size: 11px;
+  fill: var(--ink);
+  font-weight: 520;
+  pointer-events: none;
+  user-select: none;
+}
+.plot .axis-text,
+.water-panel .axis-text {
+  fill: #667361;
+  font-weight: 465;
+}
+.plot .chart-note,
+.water-panel .chart-note {
+  font-size: 11.6px;
+  font-weight: 650;
+}
+.plot .now-axis {
+  fill: var(--forest);
+  font-weight: 750;
+}
+.plot .future-text,
+.water-panel .future-text {
+  fill: var(--future);
+  font-weight: 680;
+}
+.plot .risk-text,
+.water-panel .risk-text {
+  fill: var(--risk-text);
+  font-weight: 725;
+}
+.plot .agent-text {
+  fill: var(--blue-text);
+  font-weight: 575;
+}
+.plot .secondary-text {
+  fill: #626f57;
+}
+.plot .grid line,
+.water-panel .grid line {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+.observed-line,
+.forecast-line,
+.limit-line,
+.previous-line,
+.chosen-line,
+.alternative-line {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.observed-line {
+  stroke: var(--history);
+  stroke-width: 2.25;
+}
+.forecast-line {
+  stroke: var(--future);
+  stroke-width: 2.35;
+  stroke-dasharray: 7 5;
+}
+.limit-line {
+  stroke: var(--orange);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+.previous-line {
+  stroke: var(--blue);
+  stroke-width: 1.95;
+  stroke-dasharray: 1.2 4.4;
+}
+.chosen-line {
+  stroke: var(--future);
+  stroke-width: 3;
+}
+.alternative-line {
+  stroke: var(--alternative);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.plot .pivot text,
+.water-panel .pivot text {
+  fill: white;
+  font-weight: 605;
+  font-size: 10.7px;
+}
+.current-point,
+.risk-point {
+  fill: var(--forest);
+  stroke: white;
+  stroke-width: 2;
+}
+.risk-point {
+  fill: var(--orange);
+}
+.halo {
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.probe line {
+  stroke: #778572;
+  stroke-dasharray: 3 4;
+  fill: none;
+}
+.probe-card {
+  pointer-events: none;
+  position: absolute;
+  display: grid;
+  gap: 5px;
+  box-shadow:
+    0 3px 6px #1e3d2e0b,
+    0 8px 23px #1e3d2e15;
+  border: 1px solid #d4ddd2;
+  background: #fffffff7;
+  border-radius: 9px;
+  padding: 11px 13px;
+  font-size: 12px;
+  color: var(--ink);
+}
+.probe-card > span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.probe-card strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.probe-card small {
+  font-size: 11px;
+}
+.probe-card .previous-reading {
+  color: var(--blue-text);
+  font-weight: 600;
+}
+.chart-footnote {
+  font-size: 10.7px;
+  color: #5f6b5b;
+  height: 36px;
+}
+.chart-footnote span {
+  gap: 5px;
+}
+.chart-footnote .link {
+  font-size: 11.5px;
+  color: var(--blue-text);
+}
+.filter-row {
+  border-top: 1px solid var(--line);
+  min-height: 48px;
+  gap: clamp(12px, 1.6vw, 35px);
+  flex-wrap: wrap;
+  padding-block: 8px;
+}
+.filter-row label,
+.filter-row > span {
+  position: relative;
+  flex-direction: row;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-weight: 495;
+  color: #53614f;
+}
+.filter-row label > svg {
+  position: absolute;
+  right: 4px;
+  pointer-events: none;
+}
+.filter-row select {
+  background: var(--paper);
+  font-size: 11.5px;
+  color: var(--ink);
+  width: auto;
+  appearance: none;
+  min-height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 19px 3px 7px;
+  box-shadow: none;
+  font-weight: 630;
+}
+.filter-row .track {
+  margin-left: auto;
+}
+.track input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--blue);
+}
+.neighbor-panel {
+  scroll-margin-bottom: 16px;
+}
+@media (max-width: 980px) {
+  .neighbor-panel {
+    scroll-margin-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+.neighbors-head {
+  gap: 11px;
+}
+.neighbors-head button {
+  font-size: 12.5px;
+  font-weight: 690;
+}
+.neighbors-head small {
+  color: var(--blue-text);
+  background: #ecf1f5;
+  font-size: 10.8px;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.neighbors-head > span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.neighbors,
+.scenario {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 10px;
+}
+.neighbors button,
+.scenario button {
+  display: grid;
+  gap: 4px;
+  align-items: start;
+  justify-content: stretch;
+  padding: 10px;
+  text-align: left;
+  min-width: 0;
+}
+.neighbors .sparkline {
+  width: 100%;
+  max-height: 47px;
+}
+.neighbors small,
+.neighbors button > span:last-child,
+.scenario small {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 475;
+}
+.scenario button {
+  padding: 8px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.scenario button > span {
+  gap: 6px;
+}
+.scenario button.chosen {
+  background: var(--soft);
+  border-color: #a5bb9f;
+  color: var(--green);
+}
+.scenario button.chosen > span {
+  font-weight: 730;
+}
+
+.wall .metric {
+  padding-block: 16px;
+}
+.wall .metric > span,
+.wall .chart-footnote,
+.wall .mini-key span {
+  font-size: clamp(12px, 0.85vw, 17px);
+}
+.wall .metric strong {
+  font-size: clamp(30px, 2.45vw, 55px);
+}
+.wall .chart-heading h2 {
+  font-size: clamp(17px, 1.1vw, 23px);
+}
+.wall .plot text:not(.pivot text) {
+  font-size: clamp(12px, 0.87vw, 16px);
+}
+.wall .metric .tally {
+  grid-template-columns: repeat(5, 6px);
+  gap: 4px;
+}
+.zoomed .plot {
+  height: clamp(340px, calc(100dvh - 350px), 950px);
+}
+.zoomed .plot text:not(.pivot text) {
+  font-size: 13px;
+}
+
+/* Adapt to the canvas width as side panels appear or disappear. */
+@container (max-width:770px) {
+  .metrics .metric {
+    padding: 11px 10px;
+    min-height: 87px;
+    gap: 4px;
+  }
+  .metric .micro,
+  .metric .sparkline,
+  .metric .gauge,
+  .metric .metric-clock,
+  .metric .tally {
+    right: 9px;
+  }
+  .metric .micro,
+  .metric .sparkline {
+    width: 25%;
+  }
+  .metric .tally {
+    grid-template-columns: repeat(5, 4px);
+    gap: 2.5px;
+  }
+  .metric > span:last-of-type {
+    font-size: 10.4px;
+  }
+  .metrics {
+    gap: 8px;
+  }
+  .filter-row {
+    gap: 10px;
+  }
+  .filter-row label {
+    font-size: 11px;
+  }
+}
+@container (max-width:670px) {
+  .metric .micro,
+  .metric .sparkline,
+  .metric .gauge,
+  .metric .metric-clock,
+  .metric .tally {
+    display: none;
+  }
+  .metrics .metric {
+    font-size: 11px;
+  }
+  .metric > span:last-of-type {
+    font-size: 10px;
+  }
+  .filter-row label {
+    gap: 3px;
+  }
+  .scenario button {
+    padding: 7px;
+    font-size: 11px;
+  }
+  .scenario button > span {
+    gap: 4px;
+  }
+  .scenario button > span .mark {
+    width: 14px;
+  }
+  .mini-key {
+    gap: 9px;
+  }
+  .mini-key span {
+    font-size: 10px;
+  }
+  .forecast-tools {
+    gap: 4px;
+  }
+  .forecast-tools .segmented button {
+    padding-inline: 7px;
+  }
+}
+@container (max-width:600px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics .metric {
+    padding: 10px 12px;
+    gap: 3px;
+    min-height: 82px;
+    font-size: 11.6px;
+  }
+  .metric > span:last-of-type {
+    font-size: 10.7px;
+  }
+  .metric strong {
+    font-size: 24px;
+  }
+  .metric .sparkline,
+  .metric .gauge,
+  .metric .metric-clock,
+  .metric .tally {
+    display: block;
+  }
+  .metric .metric-clock {
+    width: 24px;
+  }
+  .metric .tally {
+    display: grid;
+  }
+  .chart-card {
+    padding: 13px 13px 0;
+  }
+  .chart-heading {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .forecast-tools {
+    width: 100%;
+    justify-content: space-between;
+    flex-direction: row;
+  }
+  .forecast-tools .segmented button {
+    padding: 5px 10px;
+    min-height: 29px;
+  }
+  .chart-heading h2 {
+    font-size: 14.5px;
+  }
+  .filter-row {
+    gap: 10px 14px;
+  }
+  .filter-row label,
+  .filter-row select {
+    font-size: 12px;
+  }
+  .filter-row .track {
+    margin-left: 0;
+    min-height: 29px;
+  }
+  .filter-row select {
+    min-height: 33px;
+  }
+  .chart-card .finding {
+    font-size: 10.9px;
+    margin-top: 8px;
+  }
+  .plot {
+    height: 286px;
+  }
+  .plot text,
+  .plot .chart-note,
+  .plot .axis-text {
+    font-size: 10.7px;
+  }
+  .chart-footnote {
+    font-size: 10.5px;
+  }
+  .forecast-card .chart-footnote span + span {
+    display: none;
+  }
+  .scenario {
+    gap: 5px;
+  }
+  .scenario button {
+    align-content: start;
+    text-align: left;
+  }
+  .scenario button > span {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .scenario small {
+    font-size: 10.5px;
+  }
+  .neighbors {
+    gap: 6px;
+  }
+  .neighbors button {
+    padding: 7px;
+  }
+  .neighbors button > span:first-child {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .zoomed .plot {
+    height: clamp(330px, calc(100dvh - 437px), 680px);
+  }
+  .zoomed .plot text:not(.pivot text) {
+    font-size: 11.5px;
+  }
+}
+@container (max-width:405px) {
+  .metric .sparkline {
+    width: 23%;
+  }
+  .metric .gauge {
+    width: 22%;
+  }
+  .filter-row {
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .filter-row label:not(.check) {
+    flex-direction: column;
+    gap: 3px;
+    align-items: flex-start;
+    flex: 1;
+  }
+  .filter-row select {
+    width: 100%;
+    padding-left: 8px;
+  }
+  .filter-row label > svg {
+    bottom: 10px;
+    right: 7px;
+  }
+  .filter-row .track {
+    margin-top: 4px;
+  }
+  .neighbors-head {
+    gap: 5px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .neighbors-head small {
+    font-size: 10px;
+  }
+  .plot .chart-note {
+    font-size: 10.5px;
+  }
+}
+@container (max-width:344px) {
+  .metrics .metric {
+    padding: 9px 8px;
+    font-size: 11px;
+    min-height: 79px;
+  }
+  .metric > span:last-of-type {
+    font-size: 10px;
+  }
+  .metric .tally {
+    grid-template-columns: repeat(5, 3px);
+  }
+  .chart-card {
+    padding: 12px 10px 0;
+  }
+  .forecast-tools .segmented button {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  .chart-card .finding {
+    font-size: 10.1px;
+  }
+  .scenario button {
+    font-size: 10.5px;
+    padding: 6px 5px;
+  }
+}
+@container (max-width:303px) {
+  .metric .micro,
+  .metric .gauge,
+  .metric .sparkline,
+  .metric .tally,
+  .metric .metric-clock {
+    display: none;
+  }
+  .metric > span:last-of-type {
+    font-size: 9.8px;
+  }
+  .metric strong {
+    font-size: 23px;
+  }
+  .plot .axis-text,
+  .plot .chart-note {
+    font-size: 10px;
+  }
+  .forecast-tools .segmented button {
+    padding-inline: 5px;
+  }
+}
+@media (min-width: 1101px) {
+  .forecast-card .plot {
+    height: clamp(246px, calc(100dvh - 585px), 510px);
+  }
+  .forecast-card:has(.scenario) .plot {
+    height: clamp(230px, calc(100dvh - 600px), 490px);
+  }
+
+  .zoomed .dashboard .chart-card .plot {
+    height: clamp(300px, calc(100dvh - 360px), 980px);
+  }
+}
+@media (min-width: 1101px) and (max-height: 820px) {
+  .dashboard .metrics .metric {
+    padding-block: 10px;
+    gap: 4px;
+  }
+  .forecast-card {
+    padding-top: 13px;
+  }
+  .forecast-card .finding {
+    margin-top: 8px;
+    padding-block: 5px;
+  }
+  .chart-footnote {
+    height: 30px;
+  }
+  .forecast-card .plot {
+    height: clamp(218px, calc(100dvh - 524px), 300px);
+    margin-top: 5px;
+  }
+  .forecast-card:has(.scenario) .plot {
+    height: clamp(210px, calc(100dvh - 559px), 300px);
+  }
+
+  .filter-row {
+    min-height: 42px;
+    padding-block: 6px;
+  }
+}
+@media (hover: hover) {
+  .scenario button:not(:disabled):hover,
+  .filter-row select:not(:disabled):hover {
+    border-color: #afbea7;
+  }
+  .finding:not(:disabled):hover {
+    background: #f8e9d7;
+  }
+}
+
+@media (max-width: 520px) {
+  .shell:not(.zoomed) .dashboard {
+    gap: 11px;
+  }
+  .simulator {
+    gap: 11px;
+  }
+  .metric > span:last-of-type {
+    display: none;
+  }
+  .metrics .metric {
+    min-height: 65px;
+    gap: 4px;
+    padding: 8px 10px;
+  }
+  .metric .sparkline,
+  .metric .tally,
+  .metric .micro,
+  .metric .gauge,
+  .metric .metric-clock {
+    top: 62%;
+  }
+  .forecast-card .finding {
+    display: none;
+  }
+  .forecast-card .chart-heading {
+    gap: 8px;
+  }
+  .forecast-card .plot {
+    height: clamp(210px, calc(100dvh - 625px), 292px);
+  }
+  .zoomed .forecast-card .plot {
+    height: clamp(280px, calc(100dvh - 455px), 540px);
+  }
+  .forecast-card .scenario + .plot {
+    height: 245px;
+  }
+}
+
+/* Shared scales for comparisons across sensors, equipment and water targets. */
+.sim-content {
+  padding-bottom: 15px;
+}
+.sim-content .chart-heading h2 {
+  font-size: 16px;
+  font-weight: 695;
+}
+.sim-content > .link {
+  margin-top: 10px;
+}
+.section-heading,
+.sensor-tile > div,
+.equipment > div,
+.insight-strip,
+.process-flow,
+.target-slider > span,
+.lever {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-heading,
+.sensor-tile > div,
+.equipment > div,
+.target-slider > span {
+  justify-content: space-between;
+}
+.section-heading {
+  margin: 12px 0 16px;
+  flex-wrap: wrap;
+}
+.section-heading h3 {
+  font-size: 13px;
+}
+.section-heading p {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.sensor-grid,
+.equipment-grid,
+.levers {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.sensor-tile,
+.equipment,
+.lever {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 8px;
+  font-size: 12px;
+  color: var(--history);
+  background: #fcfdfb;
+  min-width: 0;
+}
+.sensor-tile {
+  display: grid;
+  justify-content: stretch;
+  gap: 3px;
+  font-size: 11px;
+  text-align: left;
+}
+.sensor-tile span,
+.equipment span {
+  font-size: 10.7px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  letter-spacing: -0.02em;
+}
+.sensor-tile .sparkline {
+  width: 100%;
+  height: clamp(28px, 4.4dvh, 58px);
+  display: block;
+}
+.sensor-tile.anomaly,
+.equipment-risk {
+  background: var(--risk-wash);
+  border-color: #d9a977;
+}
+.sensor-tile.anomaly,
+.sensor-tile.anomaly span,
+.equipment-risk,
+.equipment-risk span,
+.equipment-risk .equipment-metric {
+  color: var(--risk-text);
+}
+.sensor-grid.filtered {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 162px), 1fr));
+}
+.sensor-grid.filtered .sensor-tile {
+  padding: 15px;
+  font-size: 14px;
+}
+.sensor-grid.filtered .sparkline {
+  height: clamp(58px, 13vh, 140px);
+}
+.insight-strip,
+.process-flow {
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 16px;
+  line-height: 1.45;
+}
+.insight-strip b {
+  color: var(--ink);
+  font-weight: 625;
+}
+.risk-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--orange);
+  border-radius: 50%;
+}
+.equipment-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.equipment {
+  padding: 14px;
+}
+.equipment > div {
+  flex-wrap: wrap;
+}
+.equipment > div b {
+  font-size: 13px;
+}
+.equipment span {
+  font-size: 11.5px;
+}
+.equipment svg {
+  width: 100%;
+  max-height: 144px;
+  margin: 9px 0;
+}
+.equipment .equipment-metric {
+  align-items: baseline;
+  justify-content: flex-start;
+  font-size: 20px;
+  font-weight: 710;
+  color: var(--ink);
+}
+.equipment-risk .equipment-metric {
+  color: var(--risk-text);
+}
+.equipment-metric small {
+  font-size: 11px;
+}
+.process-flow {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.water-chart {
+  width: 100%;
+  height: clamp(255px, 33dvh, 435px);
+}
+.water-chart svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.wall .water-chart svg {
+  pointer-events: none;
+}
+.target-slider {
+  padding: 13px 17px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-top: 8px;
+}
+.target-slider b {
+  white-space: nowrap;
+  color: var(--risk-text);
+}
+.target-slider input {
+  margin: 1px 0;
+  width: 100%;
+  accent-color: var(--green);
+  cursor: grab;
+}
+.slider-labels {
+  font-size: 11px;
+  font-weight: 485;
+  color: var(--muted);
+}
+.levers {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 15px;
+}
+.lever {
+  align-items: flex-start;
+  padding: 11px;
+  flex-wrap: wrap;
+}
+.lever > div {
+  flex: 1 1 70%;
+}
+.lever span {
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.lever strong {
+  color: var(--future);
+  font-size: 14px;
+  font-weight: 640;
+}
+.water-panel .small {
+  font-size: 11.5px;
+  margin-top: 12px;
+}
+.zoomed .water-chart {
+  height: clamp(268px, 43dvh, 680px);
+}
+.zoomed .sensor-grid:not(.filtered) .sparkline {
+  height: clamp(45px, 6vh, 88px);
+}
+.wall .sensor-tile {
+  font-size: 13.5px;
+}
+.wall .sensor-tile span {
+  font-size: 12px;
+}
+.wall .sensor-tile .sparkline {
+  height: clamp(28px, 5dvh, 85px);
+}
+.wall .pulse-panel .section-heading,
+.wall .production-panel .section-heading {
+  display: none;
+}
+.wall .sensor-grid,
+.wall .equipment-grid {
+  margin-top: 14px;
+}
+@container (max-width:760px) {
+  .sensor-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .sensor-tile {
+    padding: 7px;
+  }
+}
+@container (max-width:540px) {
+  .sensor-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .sensor-tile > div {
+    gap: 2px;
+  }
+  .sensor-tile span {
+    font-size: 10.2px;
+  }
+  .sensor-tile.anomaly svg.lucide {
+    display: none;
+  }
+  .equipment-grid,
+  .levers {
+    grid-template-columns: 1fr;
+  }
+  .water-panel .section-heading {
+    gap: 12px;
+  }
+  .water-panel .tag {
+    font-size: 9.2px;
+    white-space: normal;
+  }
+  .water-chart {
+    height: 238px;
+  }
+  .lever {
+    align-items: center;
+  }
+  .lever > div {
+    flex: 1;
+  }
+  .target-slider {
+    font-size: 12px;
+  }
+  .slider-labels {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+  .process-flow {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+}
+@container (max-width:390px) {
+  .sensor-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sensor-grid.filtered {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (hover: hover) {
+  .sensor-tile:not(:disabled):hover {
+    border-color: var(--green);
+    box-shadow: 0 0 0 1px var(--green);
+  }
+}
+@media (max-height: 820px) and (min-width: 1101px) {
+  .sensor-tile {
+    padding-block: 6px;
+  }
+  .sensor-tile .sparkline {
+    height: 30px;
+  }
+  .pulse-panel .section-heading {
+    margin: 6px 0 10px;
+  }
+  .equipment svg {
+    height: 80px;
+  }
+  .equipment {
+    padding: 10px;
+  }
+  .production-panel .section-heading {
+    margin-block: 8px;
+  }
+  .water-chart {
+    height: 225px;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 850px) {
+  .wall .sensor-grid:not(.filtered) .sensor-tile {
+    padding-block: 5px;
+  }
+  .wall .sensor-grid:not(.filtered) .sparkline {
+    height: clamp(22px, calc((100dvh - 550px) / 6), 42px);
+  }
+  .wall .pulse-panel .insight-strip {
+    margin-top: 10px;
+  }
+}
+
+/* On a small canvas the reading is part of the page, never over the curve. */
+.probe-card.probe-inline {
+  position: static;
+  background: var(--paper);
+  border-color: var(--line);
+  box-shadow: none;
+  margin-top: 9px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.probe-inline > div,
+.probe-inline > small {
+  grid-column: 1 / -1;
+}
+.probe-inline + .chart-footnote {
+  scroll-margin-bottom: calc(83px + env(safe-area-inset-bottom));
+  min-height: 39px;
+  height: auto;
+}
+.probe-inline + .chart-footnote .link {
+  text-align: left;
+}

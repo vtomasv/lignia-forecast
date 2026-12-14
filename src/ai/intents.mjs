@@ -1,3 +1,5 @@
+import { neighborsOf } from '../data.ts';
+
 /** Supported canvas operations. Text is treated as a request, never executable code. */
 export const COMMAND_EXAMPLES = [
   { intent: 'neighbors', text: 'Agrega los sensores vecinos para compararlos en la misma escala' },
@@ -83,7 +85,14 @@ export function buildResponse(command, context = {}, engine = 'rules') {
     return { ...base, agent: 'Pronosticador', text: `${sensor} se mantiene estable en esta simulación y no proyecta un cruce del límite. No hay una intervención modelada para este sensor. La comparación de intervenciones está preparada para la deriva de S31.`, suggestion: 'Mostrar pronóstico S31' };
   }
   switch (intent) {
-    case 'neighbors': return { ...base, text: `Agregué S29, S30 y S32 debajo del gráfico, con la misma escala. Así puedes comparar su estabilidad con la deriva de S31.`, patch: { ...changingSensor, view: 'forecast', showNeighbors: true } };
+    case 'neighbors': {
+      const [a,b,c] = neighborsOf(sensor);
+      return {
+        ...base,
+        text: `Agregué ${a}, ${b} y ${c} debajo de ${sensor}. Las tres señales usan la misma escala.`,
+        patch: { ...changingSensor, view: 'forecast', showNeighbors: true, ...(context.zoom ? {zoom:false} : {}) }
+      };
+    }
     case 'hide_neighbors': return { ...base, text: 'Dejé el canvas concentrado en el sensor principal. Puedes volver a agregar sus vecinos cuando quieras.', patch: { showNeighbors: false } };
     case 'pulse': return { ...base, agent: 'Vigía', text: 'Aquí están los 48 sensores. S31 concentra la deriva sostenida; los demás mantienen su patrón habitual. Un solo acento destaca lo que necesita atención.', patch: { view: 'pulse', pulseMode: 'anomaly' } };
     case 'forecast': return { ...base, agent: 'Pronosticador', text: sensor === 'S31' ? 'Volvemos a S31: 80,9 ahora, con límite ilustrativo en 85. El escenario central cruza a la 01:50; la banda muestra el 80% central de los futuros simulados.' : `${sensor} se mantiene estable en los datos simulados. Dejé su historia y pronóstico en la misma escala para compararlo con S31.`, patch: { ...changingSensor, view: 'forecast' } };
@@ -92,8 +101,8 @@ export function buildResponse(command, context = {}, engine = 'rules') {
     case 'later': return { ...base, agent: 'Pronosticador', text: 'Simulación: esperar hasta la 01:00 eleva el máximo a 83,7 y reduce el margen a 1,3 puntos. Cada hora de espera consume capacidad de reacción.', patch: { ...changingSensor, view: 'forecast', scenario: 'later' } };
     case 'baseline': return { ...base, agent: 'Pronosticador', text: 'Restauré el escenario sin intervención: S31 continúa subiendo y cruza el límite 85 en torno a la 01:50. Rango probable de cruce: 01:10–02:50.', patch: { ...changingSensor, view: 'forecast', scenario: 'baseline' } };
     case 'explain': return { ...base, agent: 'Explicador', text: sensor === 'S31' ? 'S31 presenta una deriva sostenida desde las 14:20 y termina unos 11 puntos sobre su nivel normal. Sus vecinos siguen estables. Esto identifica una anomalía, pero los datos simulados no prueban una causa física. La demo muestra un corte fijo a las 00:00 y una proyección ilustrativa de la tendencia.' : `${sensor} no muestra una deriva sostenida en esta simulación. S31 es el sensor que se aparta del patrón desde las 14:20. Podemos compararlos en el pulso de planta.`, suggestion: 'Agrega los sensores vecinos' };
-    case 'uncertainty': return { ...base, agent: 'Explicador', text: 'La banda verde contiene el 80% central de los escenarios simulados (p10–p90); la línea es p50. No es una garantía: también puede ocurrir algo fuera de la banda. En el caso base, 19 de 20 escenarios cruzan antes de las 03:00.' };
-    case 'record': return { ...base, agent: 'Explicador', text: sensor === 'S31' ? 'El pronóstico emitido a las 20:00 sobreestimó la subida en 3,7 puntos durante las siguientes 4 horas. Dejé visible ese pronóstico azul: el historial ayuda a calibrar la confianza, incluso cuando el modelo se equivoca.' : `El historial simulado de ${sensor} muestra un error medio de 0,4 puntos. La señal se mantiene estable. Dejé visible el pronóstico anterior para compararlo con lo observado.`, patch: { ...changingSensor, showTrackRecord: true, view: 'forecast' } };
+    case 'uncertainty': return { ...base, agent: 'Explicador', text: 'La banda verde contiene el 80 % central de los escenarios simulados, de p10 a p90. La línea central es p50. ' + (sensor==='S31'?'En el caso base de S31, 19 de 20 escenarios cruzan antes de las 03:00.':sensor+' se mantiene estable en esta simulación.') };
+    case 'record': return { ...base, agent: 'Explicador', text: sensor === 'S31' ? 'El pronóstico emitido a las 20:00 sobreestimó la subida en 3,7 puntos durante las siguientes 4 horas. Dejé visible ese pronóstico azul: el historial ayuda a calibrar la confianza, incluso cuando el modelo se equivoca.' : `El historial simulado de ${sensor} muestra un error medio de 0,4 puntos. La señal se mantiene estable. La curva del pronóstico anterior está disponible para S31.`, patch: { ...changingSensor, showTrackRecord: true, view: 'forecast' } };
     case 'horizon': return { ...base, agent: 'Pronosticador', text: `Ajusté el horizonte a las próximas ${command.horizon} horas. La banda se amplía a medida que miramos más lejos.`, patch: { horizon: command.horizon, ...changingSensor, view: 'forecast' } };
     case 'history': return { ...base, text: `Ahora comparamos las últimas ${command.history} horas con el futuro en un mismo eje.`, patch: { history: command.history, ...changingSensor, view: 'forecast' } };
     case 'water': return { ...base, agent: 'Pronosticador', text: `Abrí la meta de agua${command.waterTarget ? ` en índice ${String(command.waterTarget).replace('.', ',')}` : ''}. Hoy, el índice simulado es 82,5 frente a una base de 100. Mueve la meta para explorar recirculación, detección de fugas y optimización del lavado; las trayectorias y costos son ilustrativos.`, patch: { view: 'water', ...(command.waterTarget ? { waterTarget: command.waterTarget } : {}) } };
