@@ -1,5 +1,6 @@
 import { current, forecastQuantile, hourLabel, num, prediction, priorS31, reading, series } from '../data';
 import type { CanvasState } from '../types';
+import type { AppSession } from '../useLignia';
 import { clamp, Pivot, PlotFoot, polyline, probeLeft, usePlotSize, useProbe } from './Plot';
 
 // Preserve a linear time scale. At narrow widths the two end points and the
@@ -15,12 +16,12 @@ function clockTicks(history: number, horizon: number, span: number) {
   return ticks.sort((a, b) => a - b);
 }
 
-type Props = { state: CanvasState; onAsk: (q: string) => void; wall: boolean };
+type Props = { state: CanvasState; onAsk: (q: string) => void; wall: boolean; skill?: AppSession['skill'] };
 export function ForecastChart(props: Props) {
   const { sensor, history, horizon, scenario } = props.state;
   return <SignalPlot key={[sensor, history, horizon, scenario].join('-')} {...props} />;
 }
-function SignalPlot({ state: s, onAsk, wall }: Props) {
+function SignalPlot({ state: s, onAsk, wall, skill }: Props) {
   const { ref, width: W, height: H } = usePlotSize();
   const { sensor, history, horizon } = s;
   const risk = sensor === 'S31';
@@ -242,6 +243,27 @@ function SignalPlot({ state: s, onAsk, wall }: Props) {
             })}
           <Pivot x={x(0)} y={top - 6} end={end + 4} label="Ahora" wide={Math.min(54, (W - x(0)) * 2 - 3)} />
           <circle cx={x(0)} cy={y(current(sensor))} r={5} className="current-point" />
+          {!wall && skill && skill.reading.marks > 0 && (
+            <g
+              data-skill={skill.entry.id}
+              pointerEvents="none"
+              aria-hidden="true"
+              fill="none"
+              stroke="var(--history)"
+              strokeWidth={1.8}
+            >
+              <circle data-hour="0" cx={x(0)} cy={y(current(sensor))} r={9} />
+              {skill.reading.marks === 2 && (
+                <circle
+                  data-hour="-1"
+                  cx={x(-1)}
+                  cy={y(reading(sensor, -1))}
+                  r={clamp((x(0) - x(-1)) / 2 - 3, 3, 7)}
+                  strokeDasharray="3 2"
+                />
+              )}
+            </g>
+          )}
           {risk && (
             <g className="crossing">
               <circle cx={crossing} cy={y(85)} r="10" fill="var(--orange)" opacity=".13" />
@@ -309,6 +331,18 @@ function SignalPlot({ state: s, onAsk, wall }: Props) {
         {!inline && detail}
       </div>
       {inline && detail}
+      {!wall && skill && skill.reading.marks > 0 && (
+        <button className="skill-caption" onClick={() => onAsk('Mi lectura')}>
+          <span aria-hidden="true">◎</span>
+          <b>
+            {skill.entry.spec.name} · {sensor}
+          </b>
+          <span>
+            {skill.reading.marks === 2 ? 'Ahora y hace una hora' : 'Lectura actual'} · Simulación · Solo en tu
+            vista
+          </span>
+        </button>
+      )}
       <PlotFoot
         wall={wall}
         unit="Índice operacional · Simulación"

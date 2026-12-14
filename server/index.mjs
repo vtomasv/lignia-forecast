@@ -65,6 +65,8 @@ export function createLigniaServer({
   const httpServer = tls
     ? createSecureServer({ cert: readFileSync(config.cert), key: readFileSync(config.tlsKey) }, app)
     : createServer(app);
+  if (config.skillDemo && host !== '127.0.0.1')
+    throw new Error('El laboratorio de skills requiere acceso local.');
   const store = openStore(dbPath);
   app.use((_req, res, next) => {
     res.set({
@@ -159,13 +161,11 @@ export function createLigniaServer({
     ) {
       return res.sendFile(indexPath);
     }
-    return res
-      .status(404)
-      .json({
-        error: existsSync(indexPath)
-          ? 'Recurso no encontrado'
-          : 'Ejecuta npm run build para preparar la aplicación.',
-      });
+    return res.status(404).json({
+      error: existsSync(indexPath)
+        ? 'Recurso no encontrado'
+        : 'Ejecuta npm run build para preparar la aplicación.',
+    });
   });
 
   io.on('connection', (socket) => {

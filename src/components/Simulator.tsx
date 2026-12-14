@@ -213,7 +213,7 @@ function Forecast({ app, ask, share }: DashboardProps) {
             ))}
           </div>
         )}
-        <ForecastChart state={s} wall={wall} onAsk={ask} />
+        <ForecastChart state={s} wall={wall} onAsk={ask} skill={app.skill} />
         {!wall && (
           <div className="filter-row">
             <label>

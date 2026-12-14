@@ -97,6 +97,7 @@ export interface AlertItem {
 }
 export interface Client {
   id: string;
+  controlUntil?: number;
   role: Role;
   name: string;
 }
@@ -163,6 +164,7 @@ export interface Mail {
   done: boolean;
 }
 export interface Personal {
+  skills?: import('./skills').SkillBook;
   views: SavedView[];
   rules: Rule[];
   inbox: Mail[];

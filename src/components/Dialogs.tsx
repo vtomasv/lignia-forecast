@@ -97,7 +97,7 @@ export function Profile({ app, close, enter }: { enter: Close } & DialogProps) {
   }
   return (
     <Modal title="Tu perfil en Lignia" close={close}>
-      <p>Dot adapta el análisis, las tareas y los avisos a tu rol.</p>
+      <p>Elige tu rol para conectar Dot con esta pantalla.</p>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -118,9 +118,9 @@ export function Profile({ app, close, enter }: { enter: Close } & DialogProps) {
         <div className="options">
           {(
             [
-              ['operator', 'Consulta tu turno, revisa señales y programa avisos privados.', UserRound],
+              ['operator', 'Explora en privado, crea skills y pide control por 5 minutos.', UserRound],
               ['manager', 'Compara resultados y guarda tus propias vistas.', LayoutDashboard],
-              ['admin', 'Configura y dirige la pantalla compartida.', ShieldCheck],
+              ['admin', 'Dirige el panel, concede control y revisa las skills.', ShieldCheck],
             ] as const
           ).map(([key, label, Icon]) => (
             <button
@@ -159,7 +159,10 @@ export function Profile({ app, close, enter }: { enter: Close } & DialogProps) {
         )}
         <details className="disclosure">
           <summary>Vincular mi Dot de otro dispositivo</summary>
-          <p>Usa el mismo rol en ambos equipos. El vínculo sincroniza vistas, tareas y mensajes.</p>
+          <p>
+            Usa el mismo rol en ambos equipos. El vínculo sincroniza vistas, tareas, mensajes y tu catálogo de
+            skills. La activación es por navegador.
+          </p>
           <label>
             Código del otro equipo
             <input

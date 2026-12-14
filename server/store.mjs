@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { createSkillRegistry } from './skills.mjs';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -299,6 +300,7 @@ export function openStore(path) {
     db.prepare('INSERT OR REPLACE INTO board(id,body) VALUES(1,?)').run(JSON.stringify({ state, version }));
   }
   return {
+    skills: createSkillRegistry(db, check),
     load,
     persist,
     personal,

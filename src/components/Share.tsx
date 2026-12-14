@@ -35,7 +35,7 @@ export function QR({ url, size = 112 }: { url: string; size?: number }) {
     if (!/^https?:\/\//i.test(url)) return;
     QRCode.toDataURL(url, {
       width: Math.max(400, size * 3),
-      margin: 3,
+      margin: 4,
       errorCorrectionLevel: 'M',
       color: { dark: '#203c30', light: '#ffffff' },
     })
@@ -58,12 +58,12 @@ export function QR({ url, size = 112 }: { url: string; size?: number }) {
 export function Pocket({ app, open }: { app: AppSession; open: () => void }) {
   return (
     <button className="panel pocket" onClick={open} aria-label="Conectar celular por QR">
-      <QR url={app.network.preferredUrl + '/?join=1'} size={104} />
+      <QR url={app.network.preferredUrl + '/?join=1'} size={116} />
       <span>
         <strong>Dot en tu móvil</strong>
-        <span>Escanea y habla con Dot.</span>
+        <span>Escanea y elige tu perfil para controlar el panel.</span>
         <b>
-          Conectar móvil <ArrowUpRight size={15} />
+          Ampliar QR <ArrowUpRight size={15} />
         </b>
       </span>
     </button>
@@ -97,8 +97,9 @@ export function Share({ app, close, chart = false }: DialogProps & { chart?: boo
   return (
     <Modal title="Conecta tu móvil" close={close}>
       <p>
-        En la misma red, escanea el código y elige tu perfil. El administrador necesita el PIN de la consola
-        para dirigir la planta desde otro dispositivo.
+        En la misma red, escanea el código y elige tu perfil. Como operario puedes explorar en privado o pedir
+        el control de la pantalla. Para administrar desde el móvil, usa el PIN de «Sesiones y control de
+        planta» en la consola local.
       </p>
       <div className="stack">
         <div className="segmented spread">

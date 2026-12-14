@@ -2,6 +2,10 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import {
   ArrowUp,
+  Blocks,
+  Mic2,
+  ChevronRight,
+  ShieldCheck,
   ArrowUpRight,
   BellPlus,
   HelpCircle,
@@ -15,6 +19,9 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { isReadingRequest, isSkillRequest, parseSpec, skillDescription, type SkillProposal } from '../skills';
+import { joining } from '../useLignia';
+import { MobileRemote } from './MobileRemote';
 import { Preview } from './Steam';
 import { Orb } from './Orb';
 import { askAgent, getAgentStatus, subscribeAgentStatus, warmupAgent } from '../ai/agent';
@@ -36,8 +43,8 @@ function storePreference(key: string, value: boolean) {
     /* Only persist for this visit. */
   }
 }
-export type Conversation = { ask: (q: string) => void };
-type Message = Reply & { user?: boolean; id: number; changed?: boolean };
+export type Conversation = { ask: (q: string) => void; beginSkill: () => void };
+type Message = Reply & { user?: boolean; id: number; changed?: boolean; privateSkill?: boolean };
 type Props = {
   ref: Ref<Conversation>;
   app: AppSession;
@@ -48,6 +55,7 @@ type Props = {
   open: boolean;
   manage: () => void;
   inbox: () => void;
+  skills: (proposal?: SkillProposal) => void;
 };
 
 function prompts(app: AppSession) {
@@ -191,7 +199,7 @@ function Initiative({ app }: { app: AppSession }) {
   );
 }
 
-export function Dot({ ref, app, rule, decision, source, close, open, manage, inbox }: Props) {
+export function Dot({ ref, app, rule, decision, source, close, open, manage, inbox, skills }: Props) {
   const { state, profile, sharing, catalog } = app;
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState(''),
@@ -200,6 +208,7 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
   const [read, setRead] = useState(() => preference('read'));
   const [local, setLocal] = useState(() => preference('local'));
   const [available, setAvailable] = useState(false);
+  const [designing, setDesigning] = useState(false);
   const [settings, setSettings] = useState(false),
     [help, setHelp] = useState('');
   const [ai, setAi] = useState(getAgentStatus);
@@ -212,6 +221,8 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
     timer = useRef<number | undefined>(undefined),
     next = useRef(1);
   const current = useRef(state);
+  const currentApp = useRef(app);
+  currentApp.current = app;
   current.current = state;
   const model = app.access.online && !local;
   const ruleFound = app.personal.decisions.find((d) => related(d, state, profile.role, catalog));
@@ -243,6 +254,13 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
     ruleFound?.id,
   ].join('-');
   useEffect(() => subscribeAgentStatus(setAi), []);
+  const activeSkill = app.skill?.entry.id;
+  useEffect(() => {
+    if (!app.personal.skills) return;
+    setMessages((log) =>
+      log.some((item) => item.privateSkill) ? log.filter((item) => !item.privateSkill) : log,
+    );
+  }, [activeSkill, topic]);
   useEffect(() => {
     if (settings)
       fetch('/models/lignia-model.json')
@@ -278,7 +296,7 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
     };
     speechSynthesis.speak(msg);
   }
-  const add = (item: Reply & { user?: boolean; changed?: boolean }) =>
+  const add = (item: Omit<Message, 'id'>) =>
     setMessages((m) => [...m.slice(-29), { ...item, id: next.current++ }]);
   async function ask(q: string) {
     if (busy || voice !== 'idle' || !q.trim()) return;
@@ -287,13 +305,103 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
     setHelp('');
     setInput('');
     setSettings(false);
+    if (
+      !designing &&
+      app.personal.skills &&
+      /^(?:dot[, ]+)?(?:(?:abre|ver|muestra|muéstrame) )?(?:mis skills|mis habilidades|gobierno de skills)[.!?]*$/i.test(
+        text,
+      )
+    ) {
+      skills();
+      return;
+    }
+    if (!designing && app.personal.skills && isReadingRequest(text)) {
+      const reading = app.skill?.reading;
+      const answer =
+        reading?.text ||
+        (!app.connected
+          ? 'Se necesita conexión para validar tu skill.'
+          : sharing
+            ? 'Vuelve a tu vista personal para usar esta lectura.'
+            : app.personal.skills?.enabled
+              ? 'Activa una skill en Mis skills para personalizar tu lectura.'
+              : 'Las skills están en pausa.');
+      add({ text, engine: '', user: true, privateSkill: true });
+      add({
+        text: answer,
+        engine: 'Skill local' + (app.skill ? ' · v' + app.skill.entry.version : ''),
+        reason: reading?.matched ? reading.reason : undefined,
+        source: reading?.matched && app.skill?.entry.spec.source === 'consumo' ? 'udec' : undefined,
+        privateSkill: true,
+      });
+      if (read) speak(answer);
+      return;
+    }
+    if (designing || isSkillRequest(text)) {
+      const book = app.personal.skills;
+      setDesigning(true);
+      if (!book?.enabled || app.control || !model) {
+        setInput(text);
+        setHelp(
+          !book
+            ? 'Elige un perfil de operario, subgerente o administrador.'
+            : app.control
+              ? 'Devuelve el control de planta antes de crear tu skill.'
+              : !book.enabled
+                ? 'Administración pausó las skills.'
+                : app.access.online
+                  ? 'Activa OpenAI en Opciones de Dot o usa el editor de skills.'
+                  : 'La creación por voz requiere OpenAI. Puedes usar el editor manual.',
+        );
+        return;
+      }
+      setBusy(true);
+      try {
+        const focus =
+          state.view === 'consumo' ? state.lines[0] : state.view === 'forecast' ? state.sensor : null;
+        const { proposal } = await app.send<{ ok: boolean; proposal: SkillProposal }>('skill:propose', {
+          text,
+          focus,
+          epoch: book.epoch,
+        });
+        if (id !== life.current) return;
+        if (
+          !parseSpec(proposal?.spec) ||
+          !currentApp.current.connected ||
+          currentApp.current.personal.skills?.epoch !== proposal.epoch ||
+          currentApp.current.control
+        )
+          throw new Error('La política o sesión cambió. Vuelve a pedir la skill.');
+        const summary =
+          'Preparé un borrador. ' +
+          skillDescription(proposal.spec) +
+          '. Revisa y confirma antes de activarlo.';
+        add({ text, engine: '', user: true, privateSkill: true });
+        add({ text: summary, engine: 'OpenAI · Borrador', privateSkill: true });
+        setDesigning(false);
+        skills(proposal);
+        if (read) speak(summary);
+      } catch (error) {
+        if (id === life.current) {
+          setInput(text);
+          setHelp((error as Error).message);
+        }
+      } finally {
+        if (id === life.current) setBusy(false);
+      }
+      return;
+    }
     setBusy(true);
     add({ text, engine: '', user: true });
     try {
-      const history = messages.slice(-4).map((m) => (m.user ? 'Usuario: ' : 'Dot: ') + m.text);
+      const history = messages
+        .filter((m) => !m.privateSkill)
+        .slice(-4)
+        .map((m) => (m.user ? 'Usuario: ' : 'Dot: ') + m.text);
       const { reply } = await app.send<{ ok: boolean; reply: Reply & { unknown?: boolean } }>('dot:ask', {
         text,
         state,
+        privateView: app.adminPrivate,
         local,
         history,
       });
@@ -304,7 +412,11 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
       }
       if (life.current !== id) return;
       if (reply.patch) {
-        if (current.current !== state || !(await app.change(reply.patch, app.version))) {
+        if (
+          current.current !== state ||
+          currentApp.current.sharing !== sharing ||
+          !(await app.change(reply.patch, app.version))
+        ) {
           add({
             text: 'La vista cambió mientras analizaba el pedido. Inténtalo de nuevo con la selección actual.',
             engine: reply.engine,
@@ -320,7 +432,15 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
       setBusy(false);
     }
   }
-  useImperativeHandle(ref, () => ({ ask }));
+  function beginSkill() {
+    if (busy || voice !== 'idle') return;
+    setSettings(false);
+    setDesigning(true);
+    setHelp('');
+    if (!input) void listen();
+    else composer.current?.focus();
+  }
+  useImperativeHandle(ref, () => ({ ask, beginSkill }));
   async function transcribe(blob: Blob) {
     if (blob.size === 0 || blob.size > 6 * 1024 * 1024) {
       setVoice('idle');
@@ -365,7 +485,7 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       composer.current?.focus();
       setHelp(
-        'Usa el micrófono del teclado o adjunta una nota de voz para transcribirla en OpenAI. La grabación directa requiere HTTPS o localhost.',
+        'Usa el micrófono del teclado o adjunta una nota de voz para transcribirla en OpenAI. Para grabar aquí necesitas HTTPS de confianza o localhost.',
       );
       return;
     }
@@ -459,8 +579,53 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
         <span className={sharing ? 'scope on' : app.following ? 'scope following' : 'scope'}>
           {sharing ? 'Control de planta' : app.following ? 'Siguiendo planta' : 'Vista personal'}
         </span>
-        <span>{titles[state.view]}</span>
+        {joining && profile.role !== 'viewer' && messages.length > 0 && !settings ? (
+          <button className="link remote-jump" onClick={() => list.current?.scrollTo({ top: 0 })}>
+            Ver controles
+          </button>
+        ) : (
+          <span>{titles[state.view]}</span>
+        )}
       </div>
+      {app.personal.skills && (
+        <div className="skill-shortcuts">
+          <button
+            className="skill-launch"
+            disabled={busy || voice !== 'idle'}
+            onClick={() => skills()}
+            aria-label={profile.role === 'admin' ? 'Gobierno de skills' : 'Mis skills'}
+          >
+            {profile.role === 'admin' ? <ShieldCheck size={17} /> : <Blocks size={16} />}
+            <span>{profile.role === 'admin' ? 'Gobierno de skills' : 'Mis skills'}</span>
+            <small>
+              {!app.connected
+                ? 'Sin red'
+                : !app.personal.skills.enabled
+                  ? 'En pausa'
+                  : profile.role === 'admin'
+                    ? app.personal.skills.entries.filter((e) => e.stage === 'pending').length + ' por revisar'
+                    : app.skill
+                      ? '1 activa'
+                      : app.control
+                        ? 'En control'
+                        : 'Personalizar'}
+            </small>
+            <ChevronRight size={14} />
+          </button>
+          {app.personal.skills.enabled && model && !app.control && (
+            <button
+              className="skill-voice"
+              disabled={busy || voice !== 'idle' || !app.connected || designing}
+              onClick={beginSkill}
+              aria-label="Crear skill con la voz"
+              title="Crear una skill con la voz"
+            >
+              <Mic2 size={16} />
+              <span>Crear</span>
+            </button>
+          )}
+        </div>
+      )}
       {settings ? (
         <div className="dot-settings">
           <h3>Preferencias de Dot</h3>
@@ -515,7 +680,21 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
       ) : (
         <>
           <div className="dot-dialog" ref={list} role="log" aria-label="Conversación con Dot">
+            {joining && profile.role !== 'viewer' && <MobileRemote app={app} manage={manage} close={close} />}
             <Team app={app} ask={ask} rule={rule} source={source} />
+            {app.skill && (
+              <article className="skill-dot">
+                <h3>
+                  <span>{app.skill.entry.spec.name}</span>
+                  <small>v{app.skill.entry.version} · Personal</small>
+                </h3>
+                <p>{app.skill.reading.text}</p>
+                {app.skill.reading.matched && <small>{app.skill.reading.reason}</small>}
+                <button className="link" onClick={() => ask('Mi lectura')}>
+                  Mi lectura <ArrowUpRight size={13} />
+                </button>
+              </article>
+            )}
             <article className="brief">
               <h3>
                 <span className="agent-name">Vigía</span>
@@ -693,7 +872,7 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
               </div>
             )}
           </div>
-          {!messages.length && (
+          {!messages.length && !designing && (
             <div className="suggestions">
               {prompts(app).map((q) => (
                 <button key={q} onClick={() => ask(q)}>
@@ -706,10 +885,39 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
         </>
       )}
       <div className="composer">
+        {designing && (
+          <div className="skill-prompt">
+            <div>
+              <b>Crear skill con Dot</b>
+              <button
+                type="button"
+                className="icon-button"
+                disabled={busy || voice !== 'idle'}
+                aria-label="Cancelar creación de skill"
+                onClick={() => {
+                  setDesigning(false);
+                  setInput('');
+                  setHelp('');
+                }}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            {!help && voice === 'idle' && (
+              <span>
+                {busy
+                  ? 'Preparando una propuesta con OpenAI…'
+                  : state.view === 'forecast'
+                    ? '«Si ' + state.sensor + ' supera 80 puntos, resalta el último valor».'
+                    : '«Si Línea 2 supera 1.100, destaca los dos últimos meses».'}
+              </span>
+            )}
+          </div>
+        )}
         {help && (
           <div className="voice-help" role="status">
             {help}
-            {model && !input && (
+            {model && !input && voice === 'idle' && !busy && (
               <button className="link" onClick={() => audioFile.current?.click()}>
                 Adjuntar audio
               </button>
@@ -753,13 +961,15 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
             ref={composer}
             rows={input.length > 35 ? 3 : 1}
             maxLength={1200}
-            disabled={voice !== 'idle'}
+            disabled={voice !== 'idle' || busy}
             placeholder={
               voice === 'listening'
                 ? 'Escuchando…'
                 : voice === 'processing'
                   ? 'Transcribiendo…'
-                  : 'Pregúntale a Dot…'
+                  : designing
+                    ? 'Describe tu skill…'
+                    : 'Pregúntale a Dot…'
             }
             aria-label="Mensaje para Dot"
             value={input}
@@ -785,6 +995,7 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
             className="send"
             type="submit"
             aria-label="Enviar a Dot"
+            title={designing ? 'Generar borrador de skill' : 'Enviar a Dot'}
             disabled={busy || !input.trim() || voice !== 'idle'}
           >
             <ArrowUp size={19} />

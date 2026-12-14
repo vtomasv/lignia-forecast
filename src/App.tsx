@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bell,
+  Blocks,
   BookOpen,
   Droplets,
   Leaf,
@@ -36,8 +37,10 @@ import {
 } from 'lucide-react';
 import { joining, useLignia } from './useLignia';
 import type { View, Rule } from './types';
+import type { SkillProposal } from './skills';
 import { dataset, roles, simulated, titles } from './plant';
 import { Steam } from './components/Steam';
+import { Skills } from './components/Skills';
 import { Simulator } from './components/Simulator';
 import { Dot, type Conversation } from './components/Dot';
 import { Orb } from './components/Orb';
@@ -56,6 +59,7 @@ import { RecordDecision, Memory, NewRule, Inbox } from './components/Memory';
 
 type WindowName =
   | 'profile'
+  | 'skills'
   | 'period'
   | 'customize'
   | 'share'
@@ -131,7 +135,9 @@ function Sessions({ app, close }: DialogProps) {
     <Modal title="Pantalla de planta" close={close}>
       <p>
         {admin
-          ? 'Diriges la vista compartida. Puedes prestar el control de navegación durante cinco minutos.'
+          ? app.adminPrivate
+            ? 'Estás explorando en privado. Al volver al control verás el estado actual de la planta.'
+            : 'Diriges la vista compartida. Puedes prestar el control de navegación durante cinco minutos.'
           : 'Tus ajustes son privados. Pide autorización para dirigir la pantalla compartida.'}
       </p>
       <div className="stack">
@@ -143,6 +149,16 @@ function Sessions({ app, close }: DialogProps) {
         )}
         {admin ? (
           <>
+            <button
+              className="secondary"
+              onClick={() => {
+                if (app.adminPrivate) app.directWall();
+                else app.personalView();
+                close();
+              }}
+            >
+              {app.adminPrivate ? 'Volver a dirigir la planta' : 'Explorar en mi vista privada'}
+            </button>
             <a className="primary" href="/?role=display" target="_blank" rel="noreferrer">
               Abrir pantalla en otra pestaña <ExternalLink size={16} />
             </a>
@@ -190,12 +206,15 @@ function Sessions({ app, close }: DialogProps) {
           <>
             <button
               className="primary"
-              disabled={!!app.control}
               onClick={async () => {
+                if (app.control) {
+                  if (await app.run('control:release')) close();
+                  return;
+                }
                 if (await app.run('control:request', {}, 'Solicitud enviada a administración.')) close();
               }}
             >
-              {app.control ? 'Control activo' : 'Solicitar control de planta'}
+              {app.control ? 'Devolver control de planta' : 'Solicitar control de planta'}
             </button>
             {!app.control && (
               <button
@@ -212,30 +231,53 @@ function Sessions({ app, close }: DialogProps) {
         )}
         <div>
           <h3>{app.clients.length} dispositivos conectados</h3>
-          {app.clients.map((c) => (
-            <div className="item" key={c.id}>
-              <div>
-                <b>{c.name}</b>
-                <small>{roles[c.role]}</small>
-              </div>
-              {admin && ['operator', 'manager'].includes(c.role) && (
-                <div className="chips">
-                  <button
-                    className="link"
-                    onClick={() => app.run('control:grant', { id: c.id, grant: true }, 'Control concedido.')}
-                  >
-                    Dar control
-                  </button>
-                  <button
-                    className="link"
-                    onClick={() => app.run('control:grant', { id: c.id, grant: false }, 'Control retirado.')}
-                  >
-                    Retirar
-                  </button>
+          {[...app.clients]
+            .sort(
+              (a, b) =>
+                Number(b.id === app.request?.id) - Number(a.id === app.request?.id) ||
+                Number(!!b.controlUntil) - Number(!!a.controlUntil),
+            )
+            .map((c) => (
+              <div className="item" key={c.id}>
+                <div>
+                  <b>{c.name}</b>
+                  <small>
+                    {roles[c.role]}
+                    {c.controlUntil
+                      ? ' · Control hasta ' +
+                        new Date(c.controlUntil).toLocaleTimeString('es-CL', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : c.id === app.request?.id
+                        ? ' · Solicita control'
+                        : ''}
+                  </small>
                 </div>
-              )}
-            </div>
-          ))}
+                {admin && ['operator', 'manager'].includes(c.role) && (
+                  <div className="chips">
+                    <button
+                      className="link"
+                      onClick={() =>
+                        app.run('control:grant', { id: c.id, grant: true }, 'Control concedido.')
+                      }
+                    >
+                      {c.controlUntil ? 'Renovar' : 'Dar control'}
+                    </button>
+                    {c.controlUntil && (
+                      <button
+                        className="link"
+                        onClick={() =>
+                          app.run('control:grant', { id: c.id, grant: false }, 'Control retirado.')
+                        }
+                      >
+                        Retirar
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
         </div>
         {app.activity.length > 0 && (
           <div>
@@ -275,6 +317,13 @@ export default function App() {
   const { profile, state, change, personal, catalog } = app;
   const [modal, setModal] = useState<WindowName>(joining ? 'profile' : null);
   const [open, setOpen] = useState(false);
+  const [proposal, setProposal] = useState<SkillProposal>();
+  const firstConnection = useRef(true);
+  useEffect(() => {
+    if (!app.ready || !firstConnection.current) return;
+    firstConnection.current = false;
+    if (personal.skills && !joining && new URLSearchParams(location.search).has('skills')) setModal('skills');
+  }, [app.ready, app.access.skillDemo, personal.skills]);
   const [draft, setDraft] = useState<Partial<Rule>>(),
     [paper, setPaper] = useState('');
   const [allScreen, setAllScreen] = useState(false);
@@ -285,7 +334,10 @@ export default function App() {
   const d = dataset(state, catalog);
   const unread = personal.inbox.filter((m) => !m.read).length + Number(Boolean(app.incoming));
   const pending = personal.decisions.filter((x) => x.status === 'pending').length;
-  const close = () => setModal(null);
+  const close = () => {
+    setModal(null);
+    setProposal(undefined);
+  };
   const source = (id = '') => {
     setPaper(id);
     setModal('library');
@@ -417,13 +469,15 @@ export default function App() {
                 {app.connected
                   ? wall
                     ? 'Pantalla sincronizada'
-                    : app.control
-                      ? 'Control activo'
-                      : admin
-                        ? 'En línea'
-                        : app.following
-                          ? 'Siguiendo planta'
-                          : 'Vista personal'
+                    : app.adminPrivate
+                      ? 'Vista personal'
+                      : app.control
+                        ? 'Control activo'
+                        : admin
+                          ? 'En línea'
+                          : app.following
+                            ? 'Siguiendo planta'
+                            : 'Vista personal'
                   : 'Reconectando'}
               </span>
             </button>
@@ -452,12 +506,21 @@ export default function App() {
               <>
                 <button
                   className="icon-button qr-access"
-                  aria-label="Mostrar QR"
-                  title="Mostrar QR"
+                  aria-label={app.access.skillDemo ? 'Perfiles de prueba' : 'Mostrar QR'}
+                  title={app.access.skillDemo ? 'Perfiles de prueba' : 'Mostrar QR'}
                   onClick={() => setModal('share')}
                 >
-                  <QrCode size={17} />
-                  <span>Conectar celular</span>
+                  {app.access.skillDemo ? (
+                    <>
+                      <Blocks size={17} />
+                      <span>Piloto local</span>
+                    </>
+                  ) : (
+                    <>
+                      <QrCode size={17} />
+                      <span>Conectar celular</span>
+                    </>
+                  )}
                 </button>
                 <button
                   className="profile"
@@ -540,6 +603,10 @@ export default function App() {
         {!wall && (
           <aside className="agent-rail" aria-label="Equipo de agentes">
             <Dot
+              skills={(draft) => {
+                setProposal(draft);
+                setModal('skills');
+              }}
               inbox={() => {
                 app.setMail(null);
                 setModal('inbox');
@@ -612,6 +679,17 @@ export default function App() {
               </button>
             </nav>
           )}
+          {app.adminPrivate && (
+            <div className="admin-private">
+              <span>
+                <Blocks size={15} />
+                Vista personal · Solo en este dispositivo
+              </span>
+              <button className="link" onClick={app.directWall}>
+                Volver a dirigir la planta <ArrowRight size={14} />
+              </button>
+            </div>
+          )}
           {!wall && state.note && (
             <div className="shift-note">
               <Radio size={16} />
@@ -619,7 +697,7 @@ export default function App() {
               {state.note}
             </div>
           )}
-          <CanvasLead app={app} dates={() => setModal('period')} />
+          <CanvasLead app={app} dates={() => setModal('period')} connect={() => setModal('share')} />
           {sim ? <Simulator {...dashboard} /> : <Steam {...dashboard} />}
           {!wall && (
             <footer className="page-foot">
@@ -651,7 +729,52 @@ export default function App() {
             }}
           />
         )}
-        {(modal === 'share' || modal === 'chart') && <Share chart={modal === 'chart'} {...bindings} />}
+        {(modal === 'share' || modal === 'chart') &&
+          (app.access.skillDemo ? (
+            <Modal title="Perfiles de prueba" close={close}>
+              <p>
+                Este piloto funciona solo en este equipo. Cada enlace abre una pestaña. Los perfiles simulan
+                el flujo de revisión.
+              </p>
+              <div className="stack">
+                {[
+                  ['Operario · Mi relevo', 'localhost', '/?view=consumo&skills=operator'],
+                  ['Subgerente · Balance de planta', 'localhost', '/?view=consumo&skills=manager'],
+                  ['Administrador · Gobierno', '127.0.0.1', '/?skills=review'],
+                  ['Pantalla de planta · Vista base', '127.0.0.1', '/?role=display'],
+                ].map(([name, host, path]) => (
+                  <a
+                    key={path}
+                    className="secondary"
+                    target="_blank"
+                    rel="noreferrer"
+                    href={'http://' + host + ':' + location.port + path}
+                  >
+                    {name}
+                    <ArrowUpRight size={15} />
+                  </a>
+                ))}
+              </div>
+            </Modal>
+          ) : (
+            <Share chart={modal === 'chart'} {...bindings} />
+          ))}
+        {modal === 'skills' && personal.skills && (
+          <Skills
+            {...bindings}
+            proposal={proposal}
+            startVoice={() => {
+              close();
+              setOpen(true);
+              conversation.current?.beginSkill();
+            }}
+            key={app.identity}
+            finish={() => {
+              close();
+              setOpen(false);
+            }}
+          />
+        )}
         {modal === 'customize' && <Customize {...bindings} />}
         {modal === 'period' && <Period {...bindings} />}
         {modal === 'library' && <Library {...bindings} focus={paper} />}

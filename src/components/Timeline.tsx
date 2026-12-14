@@ -1,3 +1,4 @@
+import { isLine } from '../skills';
 import { exact, num } from '../data';
 import { lines, showOutlook, steamOutlook } from '../plant';
 import type { Line, Row } from '../types';
@@ -27,6 +28,9 @@ export function Timeline(props: TimelineProps) {
 function MonthlyPlot({ app, rows, ask }: TimelineProps) {
   const { state: s, catalog } = app;
   const wall = app.profile.role === 'display';
+  const activeSeries = app.skill?.entry.spec.series;
+  const skill =
+    activeSeries && isLine(activeSeries) && app.skill ? { ...app.skill, series: activeSeries } : null;
   const forecast = showOutlook(s) ? steamOutlook(s, catalog) : null;
   const previous = s.showTrackRecord ? forecast?.backtest : null;
   const bars = s.chartType === 'bar',
@@ -303,6 +307,54 @@ function MonthlyPlot({ app, rows, ask }: TimelineProps) {
                 </g>
               );
             })}
+          {skill && skill.reading.marks > 0 && (
+            <g data-skill={skill.entry.id} pointerEvents="none" aria-hidden="true">
+              {rows.slice(-skill.reading.marks).map((r, n) => {
+                const j = keys.indexOf(skill.series);
+                const a =
+                  x(rows.length - skill.reading.marks + n) + (bars ? -band / 2 + j * col + col / 2 : 0);
+                const b = y(r[skill.series]!);
+                const recent = n === skill.reading.marks - 1;
+                const crowded =
+                  previous && Math.abs(a - final) < 14 && Math.abs(y(previous.estimate) - b) < 16;
+                const direction = previous && y(previous.estimate) > b ? -1 : 1;
+                const radius = recent ? 9 : 7;
+                return (
+                  <g
+                    key={r.label}
+                    data-month={r.label}
+                    fill="none"
+                    stroke="var(--history)"
+                    strokeWidth={recent ? 2 : 1.6}
+                    strokeDasharray={recent ? undefined : '3 2'}
+                  >
+                    {crowded ? (
+                      <path
+                        d={
+                          'M' +
+                          (a - radius) +
+                          ',' +
+                          b +
+                          ' a' +
+                          radius +
+                          ',' +
+                          radius +
+                          ' 0 0,' +
+                          (direction === 1 ? 0 : 1) +
+                          ' ' +
+                          radius * 2 +
+                          ',0'
+                        }
+                        strokeLinecap="round"
+                      />
+                    ) : (
+                      <circle cx={a} cy={b} r={radius} />
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          )}
           {previous && actual > 245 && (
             <text
               x={final - 11}
@@ -322,6 +374,25 @@ function MonthlyPlot({ app, rows, ask }: TimelineProps) {
               <text x={left + 5} y={y(s.goal) - 7} className="chart-note risk-text halo">
                 Meta {exact(s.goal)}
               </text>
+            </g>
+          )}
+          {skill && skill.reading.marks > 0 && (
+            <g pointerEvents="none" aria-hidden="true">
+              {rows.slice(-skill.reading.marks).map((r, n) => {
+                const a = x(rows.length - skill.reading.marks + n),
+                  width = Math.min(step - 2, step < 73 ? 38 : 64);
+                return (
+                  <rect
+                    key={r.label}
+                    x={a - width / 2}
+                    y={H - 22}
+                    width={width}
+                    height={21}
+                    rx={5}
+                    fill="var(--blue-wash)"
+                  />
+                );
+              })}
             </g>
           )}
           {rows.map((r, n) => (
@@ -344,6 +415,17 @@ function MonthlyPlot({ app, rows, ask }: TimelineProps) {
         {!inline && detail}
       </div>
       {inline && detail}
+      {skill && skill.reading.marks > 0 && (
+        <button className="skill-caption" onClick={() => ask('Mi lectura')}>
+          <span aria-hidden="true">◎</span>{' '}
+          <b>
+            {skill.entry.spec.name} · {lines[skill.series]}
+          </b>
+          <span>
+            {skill.reading.marks === 2 ? 'Dos meses destacados' : 'Último dato destacado'} · Solo en tu vista
+          </span>
+        </button>
+      )}
       <PlotFoot
         reset={probe.reset}
         wall={wall}

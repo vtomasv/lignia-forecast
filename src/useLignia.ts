@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { initialState, validPatch } from './plant';
+import { runSkill, skillView, type SkillSpec } from './skills';
 import type { Activity, AlertItem, CanvasState, Catalog, Client, Mail, Personal, Role } from './types';
 
 type NetworkInfo = { preferredUrl: string; localUrl?: string; urls: { url: string; name: string }[] };
@@ -48,6 +49,19 @@ const fromLink = (): Partial<CanvasState> => {
   }
   return validPatch(link) ? link : {};
 };
+function skillBrowser() {
+  const fresh = () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) => v.toString(16).padStart(2, '0')).join('');
+  try {
+    const old = localStorage.getItem('lignia.skill.browser');
+    if (old && /^[a-f0-9]{32}$/.test(old)) return old;
+    const id = fresh();
+    localStorage.setItem('lignia.skill.browser', id);
+    return id;
+  } catch {
+    return fresh();
+  }
+}
 const empty: Personal = { views: [], rules: [], inbox: [], decisions: [] };
 type Profile = { role: Role; name: string; pin?: string; pair?: string; device?: string };
 type Response = { ok: boolean; error?: string; device?: string; code?: string };
@@ -76,7 +90,13 @@ function personalBoard(board: CanvasState, role: Role): CanvasState {
 export function useLignia() {
   const [identity, setIdentity] = useState(0);
   const [profile, setProfile] = useState<Profile>({ role: 'operator', name: 'Visitante' });
-  const [access, setAccess] = useState({ localAdmin: false, managerPin: false, online: false });
+  const [access, setAccess] = useState({
+    localAdmin: false,
+    managerPin: false,
+    online: false,
+    skillDemo: false,
+  });
+  const browser = useRef<string | undefined>(undefined);
   const [ready, setReady] = useState(false),
     [connected, setConnected] = useState(false);
   const [catalog, setCatalog] = useState<Catalog>({ datasets: [], papers: [] });
@@ -89,6 +109,9 @@ export function useLignia() {
   const [request, setRequest] = useState<Client | null>(null);
   const [control, setControl] = useState(0);
   const [following, setFollowing] = useState(false);
+  const [adminPrivate, setAdminPrivate] = useState(false);
+  const inPrivate = useRef(false);
+  const beforeControl = useRef<CanvasState | null>(null);
   const track = useRef(false);
   function followMode(active: boolean) {
     track.current = active;
@@ -100,6 +123,8 @@ export function useLignia() {
   });
   const [notice, setNotice] = useState('');
   const [state, setState] = useState<CanvasState>(initialState);
+  const currentSelection = useRef(state);
+  currentSelection.current = state;
   const [board, setBoard] = useState<CanvasState>(initialState);
   const [version, setVersion] = useState(1);
   const sock = useRef<Socket | null>(null),
@@ -114,7 +139,7 @@ export function useLignia() {
     let result: T;
     try {
       result = await sock.current
-        .timeout(['dot:ask', 'decision:distill'].includes(event) ? 26000 : 5000)
+        .timeout(['dot:ask', 'decision:distill', 'skill:propose'].includes(event) ? 26000 : 5000)
         .emitWithAck(event, payload);
     } catch {
       throw new Error('Se agotó el tiempo de espera. Revisa tu conexión.');
@@ -143,7 +168,7 @@ export function useLignia() {
       } catch {
         /* Session only. */
       }
-      const payload = { ...p, device };
+      const payload = { ...p, device, ...(browser.current && { browser: browser.current }) };
       changeProfile.current = payload;
       try {
         const result = await send('session:join', payload);
@@ -183,20 +208,32 @@ export function useLignia() {
         if (sock.current !== s) return;
         setAccess(info);
         const saved = profileStored();
+        browser.current ||= skillBrowser();
+        const demo = info.skillDemo && !joining && !requested ? params.get('skills') : null;
         const role: Role =
-          requested === 'display'
-            ? 'display'
-            : requested === 'viewer'
-              ? 'viewer'
-              : joining
-                ? 'operator'
-                : saved?.role || (info.localAdmin ? 'admin' : 'operator');
+          demo === 'operator' || demo === 'manager'
+            ? demo
+            : demo === 'review' && info.localAdmin
+              ? 'admin'
+              : requested === 'display'
+                ? 'display'
+                : requested === 'viewer'
+                  ? 'viewer'
+                  : joining
+                    ? 'operator'
+                    : saved?.role || (info.localAdmin ? 'admin' : 'operator');
         const name =
-          role === 'display'
-            ? 'Planta'
-            : joining || preview
-              ? 'Visitante'
-              : saved?.name || (role === 'admin' ? 'Ana Silva' : 'Visitante');
+          demo === 'operator'
+            ? 'Operación demo'
+            : demo === 'manager'
+              ? 'Gestión demo'
+              : demo === 'review' && role === 'admin'
+                ? 'Revisión demo'
+                : role === 'display'
+                  ? 'Planta'
+                  : joining || preview
+                    ? 'Visitante'
+                    : saved?.name || (role === 'admin' ? 'Ana Silva' : 'Visitante');
         try {
           await join(login.current || { role, name });
         } catch {
@@ -210,6 +247,8 @@ export function useLignia() {
     });
     s.on('disconnect', () => {
       setConnected(false);
+      if (controlled.current && beforeControl.current) setState(beforeControl.current);
+      beforeControl.current = null;
       setControl(0);
       controlled.current = false;
     });
@@ -217,7 +256,12 @@ export function useLignia() {
       const p = changeProfile.current || login.current;
       if (!p) return;
       const fresh = p.device !== login.current?.device || p.role !== login.current?.role || !!p.pair;
-      if (fresh) setIdentity((old) => old + 1);
+      if (fresh) {
+        setIdentity((old) => old + 1);
+        inPrivate.current = false;
+        beforeControl.current = null;
+        setAdminPrivate(false);
+      }
       setProfile({ role: p.role, name: p.name });
       voice.current = data.voice || '';
       setPersonal(data.personal || empty);
@@ -228,7 +272,7 @@ export function useLignia() {
       setAlerts(data.alerts);
       setClients(data.clients);
       setActivity(data.activity);
-      if (fresh || p.role === 'display' || p.role === 'admin') {
+      if (fresh || p.role === 'display' || (p.role === 'admin' && !inPrivate.current)) {
         const publicRole = p.role === 'display' || p.role === 'admin';
         const linked = fromLink();
         const hasSelection = Object.keys(linked).length > 0;
@@ -259,7 +303,12 @@ export function useLignia() {
       setBoard(data.state);
       setVersion(data.version);
       const active = changeProfile.current || login.current;
-      if (active?.role === 'admin' || active?.role === 'display' || controlled.current) setState(data.state);
+      if (
+        (active?.role === 'admin' && !inPrivate.current) ||
+        active?.role === 'display' ||
+        controlled.current
+      )
+        setState(data.state);
       else if (track.current && active) setState(personalBoard(data.state, active.role));
     });
     s.on('personal:update', setPersonal);
@@ -280,6 +329,11 @@ export function useLignia() {
     });
     s.on('control:request', setRequest);
     s.on('control:status', (until) => {
+      if (until > Date.now() && !controlled.current) beforeControl.current = currentSelection.current;
+      if (!until && beforeControl.current) {
+        setState(beforeControl.current);
+        beforeControl.current = null;
+      }
       setControl(until);
       controlled.current = until > Date.now();
       if (controlled.current) {
@@ -307,6 +361,8 @@ export function useLignia() {
       () => {
         controlled.current = false;
         setControl(0);
+        if (beforeControl.current) setState(beforeControl.current);
+        beforeControl.current = null;
         setNotice('Terminó el control de planta. Estás en tu vista personal.');
       },
       Math.max(0, control - Date.now()),
@@ -318,7 +374,23 @@ export function useLignia() {
     const t = setTimeout(() => setNotice(''), 5000);
     return () => clearTimeout(t);
   }, [notice]);
-  const sharing = profile.role === 'admin' || !!control;
+  const sharing = (profile.role === 'admin' && !adminPrivate) || !!control;
+  // Private skills must never call change(), which can publish to the wall.
+  const personalView = (spec?: SkillSpec) => {
+    if (controlled.current || profile.role === 'display' || profile.role === 'viewer') return;
+    if (profile.role === 'admin') {
+      inPrivate.current = true;
+      setAdminPrivate(true);
+    }
+    followMode(false);
+    if (spec) setState((old) => ({ ...old, ...skillView(spec, old) }));
+  };
+  const directWall = () => {
+    if (profile.role !== 'admin') return;
+    inPrivate.current = false;
+    setAdminPrivate(false);
+    setState(currentBoard.current);
+  };
   const change = useCallback(
     async (patch: Partial<CanvasState>, expected?: number) => {
       if (!validPatch(patch, state)) {
@@ -361,10 +433,14 @@ export function useLignia() {
     connected,
     version,
     board,
+    adminPrivate,
+    personalView,
+    directWall,
     sharing,
     clients,
     activity,
     personal,
+    skill: runSkill(personal.skills, state, catalog, profile.role, connected, sharing),
     catalog,
     request,
     setRequest,

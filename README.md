@@ -1,8 +1,8 @@
 # Lignia Forecast
 
-Dashboard de planta para el taller de CMPC. Una pantalla muestra la operación compartida. Cada visitante escanea el QR, elige un rol y abre **Dot** para pedir un análisis, explorar en privado, usar la voz, registrar decisiones o crear avisos.
+Dashboard de planta para el taller de CMPC. Una pantalla muestra la operación compartida. Cada visitante escanea el QR, elige un rol y abre **Dot** para pedir un análisis, explorar en privado, usar la voz, registrar decisiones o crear avisos. Con las [skills de Dot](docs/SKILLS.md) puede describir por voz cómo quiere leer una señal y qué puntos destacar en su navegador.
 
-![Canvas de Lignia con S31, Dot y la ficha del pronóstico](docs/screenshots/08-panel-dot.png)
+![Canvas de Lignia con S31, Dot y la ficha del pronóstico](docs/screenshots/17-panel-skills.png)
 
 **Una instancia nueva abre Forecast con el sensor S31.** La pantalla recupera la última selección de la planta al reiniciar. El botón **Plywood** conduce a los datos de CMPC y **Forecast** permite volver al simulador. En el menú de tres puntos están las nueve vistas.
 
@@ -10,7 +10,7 @@ Para explorar los ejemplos por separado, abre [el pronóstico original](http://l
 
 **Alcance de los datos.** S31 es una simulación del taller. Plywood utiliza registros publicados de enero a junio de 2026. La proyección adicional se identifica como escenario ilustrativo. La aplicación carece de telemetría en vivo, conexión a SCADA y ejecución de maniobras. «En línea» indica conexión con el servidor de la sesión.
 
-[Guion de demostración](docs/DEMO.md) · [API para otra IA](docs/API.md) · [Taller y laboratorio](docs/TALLER-CMPC.md) · [Diseño del canvas](docs/DESIGN.md) · [Dot móvil](docs/screenshots/09-dot-movil.png) · [Muro 1080p](docs/screenshots/14-muro-1080.png)
+[Guion de demostración](docs/DEMO.md) · [API para otra IA](docs/API.md) · [Taller y laboratorio](docs/TALLER-CMPC.md) · [Diseño del canvas](docs/DESIGN.md) · [Dot móvil](docs/screenshots/18-operario.png) · [Gobierno](docs/screenshots/21-gobierno.png) · [Muro 1080p](docs/screenshots/14-muro-1080.png)
 
 ## Inicio
 
@@ -28,20 +28,29 @@ Dot busca `OPENAI_API_KEY` o `OPENAI_KEY` en las variables del servidor, en `.en
 ## De la planta al móvil
 
 1. Conecta ambos equipos a la misma red de confianza. En el notebook, guarda el PIN antes de proyectar. Puedes consultarlo desde **En línea → Ver PIN de administrador móvil** si el servidor lo generó y entraste como administrador en localhost.
-2. Abre **Modo planta** para mostrar el QR junto al indicador. **En línea → Abrir pantalla en otra pestaña** conserva el panel de control en la pestaña original. Los QR de las capturas de este documento son ejemplos. Escanea el código de la aplicación en ejecución.
-3. Escanea el QR y elige tu perfil. Si usas **Esta vista** en el cuadro del QR, el enlace conserva la selección del gráfico. Los mensajes y permisos personales se mantienen fuera del enlace. El QR general abre **Siguiendo planta** para operarios y subgerentes. Al cambiar un filtro, pasas a una vista privada. Para volver a sincronizar, elige **Control de planta → Seguir la pantalla de planta**.
+2. El QR integrado aparece en el panel derecho y en el zoom de escritorio. **Ampliar QR** abre un código mayor. Abre [Modo planta](http://localhost:4173/?role=display) para proyectar la vista compartida con su propio QR. **En línea → Abrir pantalla en otra pestaña** conserva el panel de control en la pestaña original. Los QR de las capturas de este documento son ejemplos. Escanea el código de la aplicación en ejecución.
+3. Escanea el QR y elige tu perfil. Con **Ver panel** abres el gráfico en tu móvil. Desde Dot también puedes elegir la vista, el sensor o la serie de vapor y cambiar el zoom. Si usas **Esta vista** en el cuadro del QR, el enlace conserva la selección del gráfico. Los mensajes y permisos personales se mantienen fuera del enlace. El QR general abre **Siguiendo planta** para operarios y subgerentes. Al cambiar un filtro, pasas a una vista privada. Para volver a sincronizar, elige **Control de planta → Seguir la pantalla de planta**.
 4. Prueba «Amplía el gráfico y muestra solo Línea 2 de abril a junio». Luego pide «Muéstralo como tabla» y «Salir del zoom». Para el simulador, pide «Muestra solo los sensores S29 y S31».
 5. Con el micrófono, graba hasta 30 segundos, detén la captura, revisa la transcripción y pulsa enviar. El altavoz activa la lectura de respuestas con la voz del dispositivo. Con una URL HTTP de red local, usa el dictado del teclado o adjunta un audio de hasta 6 MB. La captura directa del navegador requiere HTTPS de confianza o localhost y permiso de micrófono.
 6. Para usar el mismo perfil en dos dispositivos, abre el menú del perfil, **Vincular mi Dot de otro dispositivo** y genera un código. En el segundo selecciona el mismo rol e ingresa ese código antes de entrar. Caduca en dos minutos, sirve una vez y no sustituye el PIN del rol.
 
 | Perfil | Vista y acciones |
 | --- | --- |
-| Administrador | Cambios compartidos desde móvil o PC. Configura títulos, mensajes, métricas, orden, vistas y metas. Revisa las pautas y puede otorgar o retirar el control temporal. |
-| Operario | Recibe prioridades del turno, consulta fuentes y registra decisiones. Tiene mensajes, reglas, tareas y vistas propias. Puede solicitar control desde Dot o desde el panel. |
+| Administrador | Cambios compartidos desde móvil o PC. Configura títulos, mensajes, métricas, orden, vistas y metas. Puede explorar en privado, revisar pautas y skills, otorgar o retirar el control temporal. |
+| Operario | Recibe prioridades del turno, consulta fuentes y registra decisiones. Tiene mensajes, reglas, tareas, vistas y skills propias. Puede solicitar control desde Dot o desde el panel. |
 | Subgerente | Tiene las funciones del operario y una lectura inicial ejecutiva con el acumulado semestral al ver las tres series completas. Puede guardar varias vistas privadas. |
 | Pantalla de planta | Sigue la sesión compartida, muestra el QR y omite el chat, la bandeja y los controles personales. |
 
-La delegación dura cinco minutos, termina al desconectarse y permite explorar la pantalla. La configuración y la revisión de pautas siguen reservadas al administrador. El perfil anterior `viewer` sigue disponible para enlaces antiguos.
+En **Pedir control → Solicitar control de planta**, administración puede conceder cinco minutos de navegación a un solo dispositivo a la vez. La delegación termina al desconectarse, al vencer, al usar **Devolver control** o cuando administración la transfiere o retira. La configuración y la revisión de pautas siguen reservadas al administrador. El perfil anterior `viewer` sigue disponible para enlaces antiguos.
+
+### Crear una skill hablando con Dot
+
+1. Pulsa el micrófono **Crear** de Dot o entra en **Mis skills → Crear → Crear hablando**. Un administrador puede hacerlo desde **Gobierno de skills → Crear**.
+2. Prueba «Si el sensor S31 supera 80 puntos, marca el último valor y dime el cambio en una hora». Para Plywood, prueba «Si la Línea 2 supera 1.100 kg/m³, destaca los dos últimos meses y calcula el cambio».
+3. Revisa el dictado, envíalo y comprueba el borrador de OpenAI. Ajusta la condición, la respuesta y las marcas. Al confirmar, la versión se aplica en tu vista privada. El muro conserva la selección compartida.
+4. Pide «Mi lectura» para consultar el resultado en el navegador. En **Mis skills** puedes volver a la vista base, crear otra versión o proponerla al equipo. El editor manual funciona sin OpenAI.
+
+El [gobierno de skills](http://localhost:4173/?skills=1&tab=policy) requiere perfil de administrador. Incluye revisión por otra identidad y navegador, permisos de marcas por rol, vigencia de 30 días, retiro, pausa general y registro. Consulta la [guía de uso y límites de identidad del taller](docs/SKILLS.md).
 
 ### Leer y explorar el pronóstico
 
@@ -97,7 +106,7 @@ La aplicación sirve un único panel por instancia. React y TypeScript dibujan l
 | `LIGNIA_DB` | Ruta local de SQLite. Conserva la base y sus archivos auxiliares fuera del directorio servido. |
 | `OPENAI_MODEL`, `OPENAI_TRANSCRIPTION_MODEL` | Valores predeterminados `gpt-4.1-mini` y `gpt-transcribe`. Configurables por servidor. |
 
-Para el chat, el servidor envía la pregunta, rol, contexto de la vista, selección solicitada y hasta cuatro mensajes recientes a [Responses](https://developers.openai.com/api/docs/quickstart) con `store: false` y [salida estructurada](https://developers.openai.com/api/docs/guides/structured-outputs). El formulario envía la decisión, resultado, criterio experto opcional, resumen y audiencia solo al pedir una propuesta. Las preguntas libres y el historial reciente del chat también pueden contener texto que hayas escrito. Usa datos autorizados. La [transcripción](https://developers.openai.com/api/docs/guides/speech-to-text) envía la grabación a OpenAI y la aplicación no la guarda en disco. El servidor comprueba las opciones permitidas y los permisos antes de cambiar la vista. Una respuesta generada puede equivocarse. Contrasta los datos con **Ver fuente**.
+Para el chat, el servidor envía la pregunta, rol, contexto de la vista, selección solicitada y hasta cuatro mensajes recientes a [Responses](https://developers.openai.com/api/docs/quickstart) con `store: false` y [salida estructurada](https://developers.openai.com/api/docs/guides/structured-outputs). Para una skill, el servidor envía el pedido, la señal de referencia si existe y el permiso de dibujar marcas. La propuesta queda en memoria hasta confirmarla, reemplazarla o vencer. El formulario de bitácora envía la decisión, resultado, criterio experto opcional, resumen y audiencia solo al pedir una propuesta. Las preguntas libres y el historial reciente del chat también pueden contener texto que hayas escrito. Usa datos autorizados. La [transcripción](https://developers.openai.com/api/docs/guides/speech-to-text) envía la grabación a OpenAI y la aplicación no la guarda en disco. El servidor comprueba las opciones permitidas y los permisos antes de cambiar la vista. Una respuesta generada puede equivocarse. Contrasta los datos con **Ver fuente**.
 
 El uso de OpenAI consume la cuenta configurada. En **Opciones de Dot** puedes desactivar el chat remoto. Si el servicio falla, se informa y se aplican reglas locales. Para una instancia exclusivamente local, configura `OPENAI_API_KEY=` en el entorno del servidor. La interpretación semántica opcional del simulador usa Transformers.js. Prepárala con `npm run prepare:ai` y recompila. Los archivos del modelo se verifican por hash y se excluyen de Git.
 
@@ -111,6 +120,9 @@ El uso de OpenAI consume la cuenta configurada. En **Opciones de Dot** puedes de
 | `npm run build` / `npm run serve` | Compilar, o servir la compilación existente. |
 | `npm test` | Datos, reglas, memoria, contratos OpenAPI validados con Ajv, aislamiento, sesiones y taller. Los tests de IA usan un doble local. |
 | `npm run test:e2e` | Tras compilar, abre Chromium con sesiones aisladas. Decodifica los QR, comprueba perfiles, voz sintética, delegación, avisos y revisión humana. Usa `CHROME_BIN` si corresponde. |
+| `npm run test:skills` | Comprueba la publicación, la adopción, la revocación y el permiso de marcas por rol en cinco sesiones. |
+| `npm run test:skills:mobile` | Recorre el QR real de la aplicación, la voz con un doble de OpenAI, la aprobación móvil y el mando temporal sobre una base en memoria. |
+| `npm run verify:skill-openai` | Verifica una propuesta de S31 con la API real. Consume la cuenta configurada. Admite una muestra de voz sintética en WAV con `-- ruta/muestra.wav`. |
 | `npm run test:canvas` | Tras compilar, verifica teclado, gráficos, vistas privadas, etiquetas, tarjetas y límites de pantalla. Con `LIGNIA_MATRIX=1 npm run test:canvas` prueba la matriz completa de resoluciones, escenarios y filtros. Con `LIGNIA_WALL=1 npm run test:canvas` se limita la matriz al modo planta. |
 | `npm run verify:openai` | Prueba opcional de pago con sensores ficticios. Añade `-- ruta/muestra.wav` para ensayar una grabación del comando «Amplía el gráfico y muestra solo los sensores S29 y S31». |
 | `npm run workshop:browser` | Comprueba la navegación al taller, seis gráficos, perfiles y el HTML autónomo. |

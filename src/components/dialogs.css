@@ -448,6 +448,13 @@ pre {
   .toast {
     bottom: calc(80px + env(safe-area-inset-bottom));
   }
+  .mobile-dot .toast:not(.alert) {
+    top: max(8px, env(safe-area-inset-top));
+    bottom: auto;
+    border-radius: 10px;
+    font-size: 13px;
+    padding: 7px 8px 7px 14px;
+  }
   .qr-stage img {
     max-width: 100%;
     height: auto;

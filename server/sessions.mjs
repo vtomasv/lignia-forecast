@@ -4,6 +4,8 @@ import { same, hash } from './api.mjs';
 import { check, InputError, canvas } from './store.mjs';
 import { askDot, transcribe, distill } from './dot.mjs';
 import { catalog } from './catalog.mjs';
+import { proposeSkill } from './skill-draft.mjs';
+import { isSkillRequest } from '../src/skills.ts';
 import { roles } from '../src/plant.ts';
 
 export function installSessions({ app, io, config, store, sessions, getSnapshot, getBoard, record }) {
@@ -26,10 +28,13 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
     }
     return ++bucket.count <= max;
   }
+  function personal(info) {
+    const base = store.personal(info.owner, info.role);
+    return { ...base, skills: store.skills.snapshot(info) };
+  }
   function update(owner) {
     for (const [id, info] of identities) {
-      if (!owner || owner === info.owner)
-        io.to(id).emit('personal:update', store.personal(info.owner, info.role));
+      if (!owner || owner === info.owner) io.to(id).emit('personal:update', personal(info));
     }
   }
   function evaluate(event) {
@@ -44,14 +49,25 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
   }
   const timer = setInterval(() => {
     evaluate('timer');
+    if (store.skills.expire()) update();
+    for (const [id, info] of identities) {
+      if (info.proposal?.expiresAt <= Date.now()) delete info.proposal;
+      if (info.controlUntil && info.controlUntil <= Date.now()) {
+        setControl(id, info, 0);
+        record('permission', 'Venció el control temporal.', sessions.get(id).name);
+      }
+    }
     for (const [code, pair] of pairs) if (pair.expiry < Date.now()) pairs.delete(code);
     for (const [key, b] of limits) if (b.end < Date.now()) limits.delete(key);
   }, 1000);
   timer.unref();
   app.get('/api/access', (req, res) =>
-    res
-      .set('Cache-Control', 'no-store')
-      .json({ localAdmin: localAdmin(req), managerPin: !!config.managerPin, online: !!config.key }),
+    res.set('Cache-Control', 'no-store').json({
+      localAdmin: localAdmin(req),
+      managerPin: !!config.managerPin,
+      online: !!config.key,
+      ...(config.skillDemo === true && { skillDemo: true }),
+    }),
   );
   app.post(
     '/api/dot/voice',
@@ -78,7 +94,18 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
   app.use('/api/dot/voice', (_err, _req, res, _next) =>
     res.status(413).json({ error: 'Usa una grabación de hasta 6 MB.' }),
   );
+  function setControl(id, info, until) {
+    info.controlUntil = until;
+    info.draftSequence = (info.draftSequence || 0) + 1;
+    delete info.proposal;
+    const session = sessions.get(id);
+    if (until) session.controlUntil = until;
+    else delete session.controlUntil;
+    io.to(id).emit('control:status', until);
+    io.emit('session:clients', [...sessions.values()]);
+  }
   function attach(socket) {
+    const fallbackBrowser = random();
     const ip = socket.handshake.address;
     const on = (event, handler, join = false) =>
       socket.on(event, async (payload = {}, ack) => {
@@ -134,6 +161,10 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
           }
           if (typeof token !== 'string' || !/^([a-f0-9]{64})$/.test(token)) token = random();
           identity = { owner: hash(role + ':' + token).toString('hex'), token, role, voice: random() };
+          identity.browser =
+            typeof data.browser === 'string' && /^[a-f0-9]{32}$/.test(data.browser)
+              ? data.browser
+              : fallbackBrowser;
         }
         identities.delete(socket.id);
         if (identity) identities.set(socket.id, identity);
@@ -143,7 +174,7 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
           catalog,
           device: identity?.token,
           voice: identity?.voice,
-          personal: identity ? store.personal(identity.owner, role) : undefined,
+          personal: identity ? personal(identity) : undefined,
           online: Boolean(config.key),
         });
         io.emit('session:clients', [...sessions.values()]);
@@ -151,6 +182,39 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       },
       true,
     );
+    on('skill:act', (data, info) => {
+      check(allowance('skills:' + ip, 80), 'Espera un minuto antes de editar más versiones.');
+      const result = store.skills.act(info, data);
+      if (data.action === 'save') delete info.proposal;
+      if (data.action === 'charts' || data.action === 'policy') {
+        for (const session of identities.values()) delete session.proposal;
+      }
+      update(['save', 'activate', 'clear'].includes(data.action) ? info.owner : undefined);
+      return result;
+    });
+    on('skill:discard', (data, info) => {
+      if (info.proposal && info.proposal.id === data.id) delete info.proposal;
+    });
+    on('skill:propose', async (data, info) => {
+      check(
+        Object.keys(data).length === 3 && ['text', 'epoch', 'focus'].every((k) => Object.hasOwn(data, k)),
+      );
+      const policy = store.skills.draftPolicy(info, data.epoch);
+      check(
+        allowance('draft:' + ip, 12) && allowance('global-ai', 60),
+        'Espera un minuto antes de crear otro borrador.',
+      );
+      const sequence = (info.draftSequence = (info.draftSequence || 0) + 1);
+      const spec = await proposeSkill(config, data, policy);
+      check(
+        identities.get(socket.id) === info && info.draftSequence === sequence,
+        'Sesión o petición modificada. Vuelve a pedir la skill.',
+      );
+      store.skills.draftPolicy(info, data.epoch);
+      const proposal = { id: random(), spec, epoch: data.epoch, expiresAt: Date.now() + 15 * 60 * 1000 };
+      info.proposal = proposal;
+      return { proposal };
+    });
     on('profile:admin-code', (_, info) => {
       check(
         localAdmin(socket.request) && info.role === 'admin',
@@ -168,6 +232,10 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       return { code };
     });
     on('dot:ask', async (data, info, session) => {
+      check(
+        typeof data.text === 'string' && !isSkillRequest(data.text),
+        'Abre Crear skill en Dot para revisar una propuesta privada.',
+      );
       check(allowance('chat:' + ip, 24), 'Demasiadas consultas. Espera un minuto.');
       if (!data.local && config.key)
         check(allowance('global-ai', 60), 'Se alcanzó el límite de consultas por minuto.');
@@ -246,14 +314,29 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
           ['operator', 'manager'].includes(target.role) &&
           typeof data.grant === 'boolean',
       );
-      target.controlUntil = data.grant ? Date.now() + 300000 : 0;
-      io.to(data.id).emit('control:status', target.controlUntil);
+      if (data.grant)
+        for (const [id, previous] of identities) {
+          if (id !== data.id && previous.controlUntil) {
+            setControl(id, previous, 0);
+            record(
+              'permission',
+              'Se transfirió el control de ' + sessions.get(id).name,
+              sessions.get(socket.id).name,
+            );
+          }
+        }
+      setControl(data.id, target, data.grant ? Date.now() + 300000 : 0);
       record(
         'permission',
         (data.grant ? 'Autorizó el control por 5 minutos a ' : 'Retiró el control de ') +
           sessions.get(data.id).name,
         sessions.get(socket.id).name,
       );
+    });
+    on('control:release', (_, info, session) => {
+      check(info.controlUntil > Date.now(), 'El control ya finalizó.');
+      setControl(socket.id, info, 0);
+      record('permission', 'Devolvió el control de planta.', session.name);
     });
     socket.on('disconnect', () => identities.delete(socket.id));
   }

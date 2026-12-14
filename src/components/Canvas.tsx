@@ -138,12 +138,31 @@ function caption(app: AppSession): [string, string, string] {
   }
 }
 
-export function CanvasLead({ app, dates }: { app: AppSession; dates: () => void }) {
+export function CanvasLead({
+  app,
+  dates,
+  connect,
+}: {
+  app: AppSession;
+  dates: () => void;
+  connect: () => void;
+}) {
   const { state, sharing, following, profile } = app;
   const [tag, title, explanation] = caption(app);
   const wall = profile.role === 'display';
   return (
     <header className="canvas-lead">
+      {state.zoom && !wall && !app.access.skillDemo && (
+        <button
+          type="button"
+          className="zoom-qr"
+          onClick={connect}
+          aria-label="Conectar celular por QR en zoom"
+        >
+          <QR url={app.network.preferredUrl + '/?join=1'} size={92} />
+          <span>Dot en tu móvil</span>
+        </button>
+      )}
       <div className="canvas-meta">
         <span className="label">{tag}</span>
         {state.view === 'consumo' && !wall ? (
@@ -216,14 +235,16 @@ export function ChartTools({
           ))}
         </div>
       )}
-      <button
-        className="icon-button"
-        aria-label="QR de esta vista"
-        title="Compartir esta vista por QR"
-        onClick={share}
-      >
-        <QrCode size={17} />
-      </button>
+      {!app.access.skillDemo && (
+        <button
+          className="icon-button"
+          aria-label="QR de esta vista"
+          title="Compartir esta vista por QR"
+          onClick={share}
+        >
+          <QrCode size={17} />
+        </button>
+      )}
       <button
         className="icon-button framed"
         aria-label={state.zoom ? 'Salir del zoom' : 'Ampliar gráfico'}
@@ -324,12 +345,13 @@ export function ModelRail({
         : 'Escenario de aprendizaje con datos sintéticos de la línea 2.';
   return (
     <aside className="model-rail" aria-label="Contexto y modelo">
-      {wall && (
+      {!wall && !app.access.skillDemo && <Pocket app={app} open={open} />}
+      {wall && !app.access.skillDemo && (
         <section className="wall-qr">
           <QR url={app.network.preferredUrl + '/?join=1'} size={220} />
           <div>
-            <h2>Habla con Dot</h2>
-            <p>Escanea el código y abre tu asistente en el móvil.</p>
+            <h2>Dot en tu móvil</h2>
+            <p>Escanea y elige tu perfil para controlar el panel.</p>
           </div>
         </section>
       )}
@@ -402,7 +424,15 @@ export function ModelRail({
           )}
         </section>
       )}
-      {!wall && <Pocket app={app} open={open} />}
+      {!wall && app.access.skillDemo && (
+        <section className="sk-pilot">
+          <h3>Piloto de skills</h3>
+          <p>Prueba la misma vista con otros roles. Las preferencias son individuales.</p>
+          <button className="link" onClick={open}>
+            Probar otro perfil <ArrowUpRight size={14} />
+          </button>
+        </section>
+      )}
       {marks.length > 0 && (!wall || !d) && (
         <section className="guide">
           <h3 className="label">Cómo leer el gráfico</h3>
