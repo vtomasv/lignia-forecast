@@ -7,8 +7,20 @@ import { catalog } from './catalog.mjs';
 import { proposeSkill } from './skill-draft.mjs';
 import { isSkillRequest } from '../src/skills.ts';
 import { roles } from '../src/plant.ts';
+import { resolveLink } from '../src/dashboardLinks.ts';
+import { matchesTurn, productFor } from '../src/canvasContract.ts';
 
-export function installSessions({ app, io, config, store, sessions, getSnapshot, getBoard, record }) {
+export function installSessions({
+  app,
+  io,
+  config,
+  store,
+  sessions,
+  getSnapshot,
+  getBoard,
+  record,
+  localModel,
+}) {
   const identities = new Map(),
     limits = new Map(),
     pairs = new Map();
@@ -64,6 +76,7 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
   app.get('/api/access', (req, res) =>
     res.set('Cache-Control', 'no-store').json({
       localAdmin: localAdmin(req),
+      localModel: localModel(),
       managerPin: !!config.managerPin,
       online: !!config.key,
       ...(config.skillDemo === true && { skillDemo: true }),
@@ -166,14 +179,30 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
               ? data.browser
               : fallbackBrowser;
         }
+        identities.get(socket.id)?.activeTurn?.controller.abort();
         identities.delete(socket.id);
         if (identity) identities.set(socket.id, identity);
         sessions.set(socket.id, session);
+        const threadScope = identity
+          ? hash('dot-thread:' + identity.owner)
+              .toString('hex')
+              .slice(0, 32)
+          : undefined;
+        const destination = data.search
+          ? resolveLink(data.search, role, config.skillDemo === true)
+          : undefined;
+        const previous =
+          destination?.code === 'INVALID_LINK' && threadScope && data.previous?.scope === threadScope
+            ? resolveLink(data.previous.search, role)
+            : undefined;
         socket.emit('session:init', {
           ...getSnapshot(),
           catalog,
           device: identity?.token,
           voice: identity?.voice,
+          threadScope,
+          destination,
+          previous,
           personal: identity ? personal(identity) : undefined,
           online: Boolean(config.key),
         });
@@ -182,6 +211,28 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       },
       true,
     );
+    on('view:resolve', (data, info) => ({ destination: resolveLink(data.search, info.role) }));
+    const currentAlert = (id) => getSnapshot().alerts.find((item) => item.id === id);
+    on('alert:prepare', (data, info) => {
+      check(allowance('review:' + info.owner, 30), 'Espera un minuto antes de abrir otra revisión.');
+      return store.ledger.prepare(info, currentAlert(data.id), getBoard().version);
+    });
+    on('alert:status', (data, info) => ({ receipt: store.ledger.status(info, data.id) ?? null }));
+    on('alert:ack', (data, info) => {
+      const result = store.ledger.decide(info, data, currentAlert(data.id), getBoard().version);
+      if (result.created) {
+        // Activity contains no profile identifier or private receipt.
+        record('acknowledgement', 'Se revisó la alerta simulada de ' + result.receipt.sensor + '.');
+        update(info.owner);
+      }
+      return result;
+    });
+    on('dot:rate', (data, info) => store.ledger.rate(info.owner, data));
+    on('dot:clear', (data, info) => store.ledger.clear(info.owner, data.contextId));
+    on('dot:cancel', (data, info) => {
+      const active = info.activeTurn;
+      if (active && data.turnId === active.id) active.controller.abort();
+    });
     on('skill:act', (data, info) => {
       check(allowance('skills:' + ip, 80), 'Espera un minuto antes de editar más versiones.');
       const result = store.skills.act(info, data);
@@ -240,14 +291,42 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       if (!data.local && config.key)
         check(allowance('global-ai', 60), 'Se alcanzó el límite de consultas por minuto.');
       const state = canvas(data.state);
-      const reply = await askDot(
-        config,
-        { ...session, shared: info.controlUntil > Date.now() },
-        { ...data, state },
-        store.decisions(info.owner, info.role),
-      );
-      check(identities.get(socket.id) === info, 'Cambiaste de perfil. Repite la consulta.');
-      return { reply };
+      const { context } = data;
+      const shared = (info.role === 'admin' && !data.privateView) || info.controlUntil > Date.now();
+      if (context !== undefined) {
+        check(matchesTurn(context, state, catalog), 'El contexto de la consulta no coincide con la vista.');
+        check(
+          !shared || getBoard().version === context.boardVersion,
+          'La pantalla cambió. Repite la consulta.',
+        );
+      }
+      info.activeTurn?.controller.abort();
+      const turn = { id: context?.turnId, controller: new AbortController() };
+      info.activeTurn = turn;
+      try {
+        const reply = await askDot(
+          config,
+          { ...session, shared },
+          { ...data, state, signal: turn.controller.signal },
+          store.decisions(info.owner, info.role),
+        );
+        check(identities.get(socket.id) === info, 'Cambiaste de perfil. Repite la consulta.');
+        check(info.activeTurn === turn && !turn.controller.signal.aborted, 'Consulta cancelada.');
+        if (context) {
+          const sameScope =
+            shared === ((info.role === 'admin' && !data.privateView) || info.controlUntil > Date.now());
+          check(
+            sameScope && (!shared || getBoard().version === context.boardVersion),
+            'La pantalla o el permiso cambió. Repite la consulta.',
+          );
+          const version = productFor(reply.selection?.view ?? state.view)?.version ?? 'workshop-v1';
+          reply.responseId = store.ledger.response(info.owner, context, version, reply.engine);
+          reply.context = context;
+        }
+        return { reply };
+      } finally {
+        if (info.activeTurn === turn) delete info.activeTurn;
+      }
     });
     on('view:save', (data, { owner }) => {
       store.saveView(owner, data);
@@ -338,7 +417,10 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       setControl(socket.id, info, 0);
       record('permission', 'Devolvió el control de planta.', session.name);
     });
-    socket.on('disconnect', () => identities.delete(socket.id));
+    socket.on('disconnect', () => {
+      identities.get(socket.id)?.activeTurn?.controller.abort();
+      identities.delete(socket.id);
+    });
   }
   return {
     attach,

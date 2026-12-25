@@ -12,6 +12,7 @@ import {
   roles,
 } from '../src/plant.ts';
 import { num, sensors, prediction, priorS31, reading, forecastQuantile } from '../src/data.ts';
+import { resolveSteam } from './steam-selection.mjs';
 import { catalog } from './catalog.mjs';
 
 // Resolve explicit spoken filters and watch conditions even without a model.
@@ -67,7 +68,7 @@ function viewFor(n) {
   if (/formacion|entrenamiento|tpm/.test(n)) return 'formacion';
   if (/vapor|chapa|semestre|trimestre/.test(n)) return 'consumo';
 }
-function proposedRule(n, state) {
+function proposedRule(n, state, selection) {
   const due = reminderTime(n);
   const condition = numericCondition(n);
   const view =
@@ -96,15 +97,17 @@ function proposedRule(n, state) {
               ? 'water'
               : /\bs\s*31\b/.test(n)
                 ? 'sensor'
-                : /linea (?:1|uno)/.test(n)
-                  ? 'line1'
-                  : /total/.test(n)
-                    ? 'value'
-                    : /linea (?:2|dos)/.test(n)
-                      ? 'line2'
-                      : /vapor/.test(n) || (condition && state.view === 'consumo')
-                        ? state.lines[0]
-                        : 'view';
+                : selection?.length === 1
+                  ? selection[0]
+                  : /linea (?:1|uno)/.test(n)
+                    ? 'line1'
+                    : /total/.test(n)
+                      ? 'value'
+                      : /linea (?:2|dos)/.test(n)
+                        ? 'line2'
+                        : /vapor/.test(n) || (condition && state.view === 'consumo')
+                          ? state.lines[0]
+                          : 'view';
   const action = /tarea|actividad/.test(n) ? 'task' : /analisis|informe|resumen/.test(n) ? 'brief' : 'notify';
   const target =
     {
@@ -315,13 +318,20 @@ export function command(text, state, role) {
   const n = normalize(text)
     .replace(/\bese (?=\d)/g, 's')
     .replace(/\s+/g, ' ');
-  if (/^(?:no |nunca )|\b(no cambies|sin cambiar)\b/.test(n))
-    return { text: recommendation(state, role, n), blocked: true };
-  if (/(deten |enciend|apaga|abre la valvula|ajusta la presion|activa la bomba)/.test(n))
+  const keepView = /\b(no cambies|sin cambiar)\b/.test(n);
+  if (/^(?:no |nunca )/.test(n)) return { text: recommendation(state, role, n), blocked: true };
+  if (
+    /\b(?:plc|dcs|apc|setpoint|consigna|deten|enciend\w*|apaga\w*|abre la valvula|ajusta la presion|activa la bomba)\b/.test(
+      n,
+    )
+  )
     return {
       blocked: true,
-      text: 'Dot solo modifica vistas y prepara avisos. Revisa la evidencia con el responsable de turno.',
+      code: 'NO_ACCESS',
+      text: 'Dot puede explorar el panel y preparar avisos. Las maniobras de planta están fuera de su alcance.',
     };
+  const steam = resolveSteam(n, state, projectionWords.test(n) || previousForecast.test(n));
+  if (steam.stop) return steam.stop;
   if (
     /avisame|notificame|programa|alertame|recuerdame|crea.*(aviso|alerta|tarea)/.test(n) ||
     (/(?:prepara|envia|crea|manda).*?(?:analisis|informe|resumen)/.test(n) &&
@@ -329,7 +339,7 @@ export function command(text, state, role) {
   )
     return {
       text: 'Preparé un aviso personal. Revisa la condición y confirma para activarlo.',
-      ...proposedRule(n, state),
+      ...proposedRule(n, state, steam.selected),
     };
   if (/registr|anot|guardar/.test(n) && /decision|bitacora|accion/.test(n))
     return {
@@ -398,7 +408,8 @@ export function command(text, state, role) {
       };
     }
   }
-  const historic = /consumo|chapa|vapor|linea|semestre/.test(n) || state.view === 'consumo';
+  const historic =
+    !!steam.selected || /consumo|chapa|vapor|linea|semestre/.test(n) || state.view === 'consumo';
   const clocks = clockFilters(n);
   const signalQuery =
     /sensor|\bs\s*\d{1,2}\b|deriva|vecinos|horizonte/.test(n) || Object.keys(clocks).length > 0;
@@ -413,6 +424,7 @@ export function command(text, state, role) {
     !/recambio|tpm|formacion/.test(n)
   )
     return {
+      code: 'NO_DATA',
       text: 'Solo hay consumos mensuales publicados de enero a junio de 2026.',
       source: 'udec',
       blocked: true,
@@ -426,14 +438,9 @@ export function command(text, state, role) {
   if (visual) patch.zoom = !/quita|salir|sal de|aleja|restaura|reduce|vista normal|sin zoom|deshaz/.test(n);
   if (/tabla|grafico|barras|curva/.test(n)) patch.table = /tabla/.test(n) && !/sin tabla/.test(n);
   if (/barras|curva|grafico de lineas/.test(n)) patch.chartType = /barras/.test(n) ? 'bar' : 'line';
-  const series = n.match(/\b(?:linea|l)\s*(1|2|uno|dos)\b/);
-  const both =
-    /ambas|dos lineas|todas las lineas|lineas 1 y 2|linea 1 y (?:la )?(?:linea )?2|linea 2 y (?:la )?(?:linea )?1/.test(
-      n,
-    );
-  if (both || /semestre completo|restaurar vista/.test(n)) patch.lines = ['line2', 'line1', 'value'];
-  else if (series) patch.lines = [['1', 'uno'].includes(series[1]) ? 'line1' : 'line2'];
-  else if (/solo.*total|total planta/.test(n)) patch.lines = ['value'];
+  if (steam.selected) patch.lines = steam.selected;
+  else if (/semestre completo|restaurar vista|todas las lineas/.test(n))
+    patch.lines = ['line2', 'line1', 'value'];
   const view = viewFor(n);
   if (view) patch.view = view;
   else if (found.length || patch.lines)
@@ -471,18 +478,25 @@ export function command(text, state, role) {
     ...new Set([...n.matchAll(/\b(?:s|sensor)\s*(\d{1,2})\b/g)].map((m) => 'S' + m[1].padStart(2, '0'))),
   ];
   if (/\b(?:s|sensor)\s*\d{3,}\b/.test(n) || ids.some((id) => !sensors.includes(id)))
-    return { blocked: true, text: 'El simulador incluye las señales S01 a S48.' };
+    return {
+      blocked: true,
+      code: 'OUT_OF_CATALOG',
+      source: 'simulator',
+      text: 'El simulador incluye las señales S01 a S48.',
+    };
   const explicit =
     /\b(muestr\w*|mostra\w*|ver|visualiz\w*|abre|abrir|filtra\w*|enfoca\w*|cambia\w*|quita\w*|selecciona\w*|dibuja\w*|pon|vuelve|compara|agrega\w*|oculta\w*|simula\w*|proyecta\w*|pronostica\w*)\b/.test(
       n,
     ) && !/\bque (?:muestra|muestran|indica)\b/.test(n);
   const readOnly =
-    !visual &&
-    !explicit &&
-    !/^(?:tabla|grafico|barras|curva|zoom|solo)\b/.test(n) &&
-    /(?:\?|¿|\b(?:como|que|por que|cuando|dime|analiza\w*|explica\w*|cuant\w*|recomienda\w*|resume\w*|resumen|estado|prioridad|informa\w*|cual\w*)\b)/.test(
-      n,
-    );
+    keepView ||
+    (!visual &&
+      !explicit &&
+      !/^(?:tabla|grafico|barras|curva|zoom|solo)\b/.test(n) &&
+      (/^(?:vapor|consumo|valor|linea |l\d|total|en )/.test(n) ||
+        /(?:\?|¿|\b(?:como|que|por que|cuando|dime|analiza\w*|explica\w*|cuant\w*|recomienda\w*|resume\w*|resumen|estado|prioridad|informa\w*|cual\w*)\b)/.test(
+          n,
+        )));
   if (signalQuery && !view && !found.length && patch.lines) {
     delete patch.view;
     delete patch.lines;
@@ -532,7 +546,10 @@ export function command(text, state, role) {
   if (Object.keys(patch).length && validPatch(patch, state)) {
     const target = { ...state, ...patch };
     return {
-      text: explanation || recommendation(target, role, n),
+      text:
+        steam.compare && target.view === 'consumo' && !/brecha|diferencia/.test(n)
+          ? target.lines.map((key) => summary({ ...target, lines: [key] }, catalog)).join(' ')
+          : explanation || recommendation(target, role, n),
       ...(readOnly ? { readOnly: true, analysis: patch } : { patch }),
     };
   }

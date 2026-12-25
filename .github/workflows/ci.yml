@@ -31,5 +31,7 @@ jobs:
         run: |
           npm run test:skills
           npm run test:skills:mobile
+      - name: Test W1 navigation, clarifications and alert confirmation
+        run: npm run test:w1
       - name: Test responsive forecast and chart labels in Chromium
         run: npm run test:canvas

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   Sparkles,
-  ArrowRight,
   ArrowUpRight,
   Bell,
   BellPlus,
@@ -27,6 +26,7 @@ import {
   months,
 } from '../plant';
 import type { Rule, Comparison, ExpertContext } from '../types';
+import { AlertActions, ReceiptList } from './AlertReview';
 import { Modal, type DialogProps } from './Dialogs';
 const date = (value: string | number) =>
   new Date(value).toLocaleString('es-CL', {
@@ -583,8 +583,13 @@ export function NewRule({ app, close, draft }: DialogProps & { draft?: Partial<R
     </Modal>
   );
 }
-export function Inbox({ app, close, add }: DialogProps & { add: () => void }) {
-  const [tab, setTab] = useState('mail');
+export function Inbox({
+  app,
+  close,
+  add,
+  initialTab = 'mail',
+}: DialogProps & { add: () => void; initialTab?: 'team' | 'tasks' | 'mail' }) {
+  const [tab, setTab] = useState<string>(initialTab);
   const { personal, alerts } = app;
   const entries = personal.inbox.filter((m) => tab !== 'tasks' || m.task);
   const approved = new Map(
@@ -657,17 +662,8 @@ export function Inbox({ app, close, add }: DialogProps & { add: () => void }) {
                 <div key={a.id} className="entry">
                   <h3>{a.title}</h3>
                   <p>{a.message}</p>
-                  <button
-                    className="link"
-                    onClick={async () => {
-                      await app.run('alert:ack', { id: a.id });
-                      app.setIncoming(null);
-                      await app.change({ view: 'forecast', sensor: a.sensor, scenario: 'baseline' });
-                      close();
-                    }}
-                  >
-                    Ver pronóstico <ArrowRight size={15} />
-                  </button>
+                  <small>Simulación · {date(a.createdAt)}</small>
+                  <AlertActions app={app} alert={a} close={close} />
                 </div>
               ))
             : entries.map((m) => (
@@ -723,7 +719,12 @@ export function Inbox({ app, close, add }: DialogProps & { add: () => void }) {
                   </div>
                 </article>
               ))}
-        {!(tab === 'rules' ? personal.rules.length : tab === 'team' ? alerts.length : entries.length) && (
+        {tab === 'team' && <ReceiptList receipts={personal.receipts ?? []} />}
+        {!(tab === 'rules'
+          ? personal.rules.length
+          : tab === 'team'
+            ? alerts.length || personal.receipts?.length
+            : entries.length) && (
           <div className="empty">
             <Bell size={28} />
             <h3>{tab === 'rules' ? 'Sin reglas' : tab === 'tasks' ? 'Sin tareas' : 'Sin mensajes'}</h3>

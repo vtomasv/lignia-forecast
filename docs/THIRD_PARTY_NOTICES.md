@@ -2,6 +2,10 @@
 
 El simulador ofrece la opción de instalar un modelo de embeddings y los motores que lo ejecutan en el navegador. El preparador conserva los pesos y archivos de ejecución originales. Dot utiliza también un servicio remoto de OpenAI cuando está configurado.
 
+## Validación del Canvas
+
+Las pruebas de W1 usan el esquema de mensajes A2UI 1.0 de [`@a2ui/web_core` 0.19.1](https://github.com/a2ui-project/a2ui/tree/main/typescript/core/web_core), bajo [Apache License 2.0](../public/models/license.txt). Se instala como dependencia de desarrollo. El dashboard utiliza sus propios componentes React.
+
 ## Modelo multilingüe
 
 - **Modelo original:** `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, entrenado por Sentence Transformers. Autores del trabajo Sentence-BERT: Nils Reimers e Iryna Gurevych.

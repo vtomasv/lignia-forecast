@@ -20,6 +20,7 @@
     "verify:skill-openai": "node scripts/verify-skill-openai.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "node scripts/plant-browser.mjs",
+    "test:w1": "node scripts/w1-browser.mjs",
     "test:canvas": "node scripts/canvas-browser.mjs",
     "verify:openai": "node scripts/verify-openai.mjs"
   },
@@ -36,6 +37,7 @@
     "socket.io-client": "^4.8.1"
   },
   "devDependencies": {
+    "@a2ui/web_core": "0.19.1",
     "@types/node": "^22.0.0",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.2.0",

@@ -3,6 +3,7 @@
 @import './components/simulation.css';
 @import './components/steam.css';
 @import './components/skills.css';
+@import './components/turns.css';
 
 /* Lignia's visual vocabulary. Chart meaning never depends on hue alone. */
 :root {
