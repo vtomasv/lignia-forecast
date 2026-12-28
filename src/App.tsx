@@ -35,6 +35,10 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { AlertActions } from './components/AlertReview';
+import { destination } from './dashboardLinks';
+import { validSteamSource } from './canvasContract';
+import { initialState } from './plant';
 import { joining, useLignia } from './useLignia';
 import type { View, Rule } from './types';
 import type { SkillProposal } from './skills';
@@ -70,6 +74,7 @@ type WindowName =
   | 'record'
   | 'rule'
   | 'inbox'
+  | 'queue'
   | 'views'
   | null;
 const icons = {
@@ -425,7 +430,7 @@ export default function App() {
       <button
         aria-label="Avisos"
         onClick={() => setModal('inbox')}
-        className={modal === 'inbox' ? 'active' : ''}
+        className={modal === 'inbox' || modal === 'queue' ? 'active' : ''}
       >
         <Bell />
         Avisos{unread > 0 && <i>{unread}</i>}
@@ -458,6 +463,17 @@ export default function App() {
             {sim ? 'Línea 2' : d?.context.process}
           </div>
           <div className="head-actions">
+            {!wall && (
+              <a
+                className="room-entry"
+                href="/canvas"
+                aria-label="Abrir Canvas de demostración"
+                title="Abrir Canvas de demostración"
+              >
+                <LayoutDashboard size={16} />
+                <span>Canvas</span>
+              </a>
+            )}
             <button
               className={'connection' + (app.connected ? '' : ' offline')}
               onClick={() => !wall && setModal('activity')}
@@ -679,6 +695,23 @@ export default function App() {
               </button>
             </nav>
           )}
+          {!wall && app.linkError && (
+            <section role="alert" className="link-warning">
+              <b>No se abrió la vista solicitada</b>
+              <p>{app.linkError} Se muestra la última vista disponible.</p>
+              <div className="chips">
+                <button
+                  className="link"
+                  onClick={() => void app.openDashboard(destination({ ...initialState, view: 'consumo' }))}
+                >
+                  Ver todas las series de Plywood
+                </button>
+                <button className="link" onClick={app.dismissLink}>
+                  Descartar enlace
+                </button>
+              </div>
+            </section>
+          )}
           {app.adminPrivate && (
             <div className="admin-private">
               <span>
@@ -697,8 +730,16 @@ export default function App() {
               {state.note}
             </div>
           )}
-          <CanvasLead app={app} dates={() => setModal('period')} connect={() => setModal('share')} />
-          {sim ? <Simulator {...dashboard} /> : <Steam {...dashboard} />}
+          {state.view === 'consumo' && !validSteamSource(state, catalog) ? (
+            <section role="alert" className="link-warning">
+              No se pudieron verificar los datos mensuales y su unidad. Revisa la fuente antes de continuar.
+            </section>
+          ) : (
+            <>
+              <CanvasLead app={app} dates={() => setModal('period')} connect={() => setModal('share')} />
+              {sim ? <Simulator {...dashboard} /> : <Steam {...dashboard} />}
+            </>
+          )}
           {!wall && (
             <footer className="page-foot">
               <span>
@@ -715,6 +756,7 @@ export default function App() {
           source={() => source()}
           decision={decision}
           open={() => setModal('share')}
+          inbox={() => setModal('queue')}
           alert={() => setModal('activity')}
         />
       </main>
@@ -781,7 +823,15 @@ export default function App() {
         {modal === 'views' && <DashboardViews {...bindings} />}
         {modal === 'memory' && <Memory {...bindings} add={decision} />}
         {modal === 'record' && <RecordDecision {...bindings} close={() => setModal('memory')} />}
-        {modal === 'inbox' && <Inbox {...bindings} add={() => rule()} />}
+        {(modal === 'inbox' || modal === 'queue') && (
+          <Inbox
+            {...bindings}
+            add={() => rule()}
+            initialTab={
+              modal === 'inbox' ? 'mail' : app.alerts.length || personal.receipts?.length ? 'team' : 'tasks'
+            }
+          />
+        )}
         {modal === 'rule' && (
           <NewRule
             {...bindings}
@@ -808,24 +858,27 @@ export default function App() {
           <div>
             <b>{app.mail?.title || app.incoming?.title}</b>
             <p>{app.mail?.body || app.incoming?.message}</p>
-            {!wall && (
-              <button
-                className="link"
-                onClick={() => {
-                  if (app.mail) {
+            {!wall &&
+              (app.mail ? (
+                <button
+                  className="link"
+                  onClick={() => {
                     setModal('inbox');
                     app.setMail(null);
-                  } else if (app.incoming) {
-                    void change({ view: 'forecast', sensor: app.incoming.sensor, scenario: 'baseline' });
-                    void app.run('alert:ack', { id: app.incoming.id });
-                    app.setIncoming(null);
-                    setOpen(false);
-                  }
-                }}
-              >
-                {app.mail ? 'Abrir bandeja' : 'Ver pronóstico'} <ArrowRight size={14} />
-              </button>
-            )}
+                  }}
+                >
+                  Abrir bandeja <ArrowRight size={14} />
+                </button>
+              ) : (
+                app.incoming && (
+                  <AlertActions
+                    key={app.incoming.id}
+                    app={app}
+                    alert={app.incoming}
+                    close={() => setOpen(false)}
+                  />
+                )
+              ))}
           </div>
           <button
             className="icon-button"

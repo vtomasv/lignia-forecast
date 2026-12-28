@@ -1,0 +1,186 @@
+{
+  "method": "in-process A2A · ten waves · version change at sixth wave · fields are min, median, max in ms",
+  "node": "v26.10.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "cpu": "Apple M3 Max",
+  "users": 24,
+  "rounds": 10,
+  "pairs": 20,
+  "discarded": 2,
+  "turns": 19200,
+  "summary": [
+    {
+      "pattern": "repeated",
+      "off": {
+        "loads": 240,
+        "p50": [
+          2.122,
+          2.228,
+          2.483
+        ],
+        "p95": [
+          2.732,
+          3.489,
+          4.51
+        ],
+        "elapsed": [
+          21.62,
+          23.449,
+          25.763
+        ]
+      },
+      "private": {
+        "loads": 48,
+        "p50": [
+          0.747,
+          0.794,
+          0.949
+        ],
+        "p95": [
+          2.19,
+          2.487,
+          3.63
+        ],
+        "elapsed": [
+          15.343,
+          16.545,
+          17.695
+        ]
+      },
+      "deltaP95": [
+        -2.039,
+        -0.972,
+        0.859
+      ],
+      "faster": 18
+    },
+    {
+      "pattern": "distinct",
+      "off": {
+        "loads": 240,
+        "p50": [
+          1.796,
+          1.86,
+          2.112
+        ],
+        "p95": [
+          2.335,
+          3.154,
+          3.938
+        ],
+        "elapsed": [
+          18.923,
+          19.792,
+          22.902
+        ]
+      },
+      "private": {
+        "loads": 240,
+        "p50": [
+          1.785,
+          1.913,
+          2.218
+        ],
+        "p95": [
+          2.26,
+          3.401,
+          5.002
+        ],
+        "elapsed": [
+          18.756,
+          20.843,
+          25.048
+        ]
+      },
+      "deltaP95": [
+        -1.059,
+        0.109,
+        1.667
+      ],
+      "faster": 6
+    }
+  ],
+  "rows": [
+    {"block":0,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.232,"p95":3.489,"p99":3.525,"elapsed":23.772},
+    {"block":0,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.949,"p95":2.423,"p99":2.646,"elapsed":16.769},
+    {"block":0,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.995,"p95":3.053,"p99":3.129,"elapsed":20.129},
+    {"block":0,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.218,"p95":4.699,"p99":4.828,"elapsed":25.048},
+    {"block":1,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.865,"p95":2.705,"p99":3.143,"elapsed":17.695},
+    {"block":1,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.483,"p95":3.788,"p99":3.865,"elapsed":25.224},
+    {"block":1,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.014,"p95":3.502,"p99":3.573,"elapsed":21.261},
+    {"block":1,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.112,"p95":3.662,"p99":3.749,"elapsed":21.862},
+    {"block":2,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.986,"p95":3.938,"p99":4.017,"elapsed":22.902},
+    {"block":2,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.178,"p95":3.76,"p99":3.836,"elapsed":23.851},
+    {"block":2,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.232,"p95":2.732,"p99":2.8,"elapsed":23.228},
+    {"block":2,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.806,"p95":3.591,"p99":3.659,"elapsed":16.659},
+    {"block":3,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.034,"p95":3.715,"p99":3.773,"elapsed":22.868},
+    {"block":3,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.066,"p95":3.6,"p99":3.679,"elapsed":22.719},
+    {"block":3,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.778,"p95":2.389,"p99":3.298,"elapsed":16.69},
+    {"block":3,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.326,"p95":4.428,"p99":4.548,"elapsed":25.733},
+    {"block":4,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.157,"p95":3.501,"p99":3.572,"elapsed":22.193},
+    {"block":4,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.839,"p95":2.522,"p99":2.689,"elapsed":16.477},
+    {"block":4,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.859,"p95":3.009,"p99":3.097,"elapsed":19.515},
+    {"block":4,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.059,"p95":3.021,"p99":3.101,"elapsed":20.82},
+    {"block":5,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.907,"p95":2.523,"p99":3.189,"elapsed":16.613},
+    {"block":5,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.261,"p95":3.252,"p99":3.289,"elapsed":23.089},
+    {"block":5,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.806,"p95":2.817,"p99":2.886,"elapsed":18.756},
+    {"block":5,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.947,"p95":2.762,"p99":2.837,"elapsed":19.082},
+    {"block":6,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.806,"p95":3.117,"p99":3.182,"elapsed":19.473},
+    {"block":6,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.897,"p95":3.378,"p99":3.451,"elapsed":21.25},
+    {"block":6,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.2,"p95":3.58,"p99":3.651,"elapsed":23.669},
+    {"block":6,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.766,"p95":2.369,"p99":2.691,"elapsed":15.839},
+    {"block":7,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.891,"p95":5.002,"p99":5.1,"elapsed":22.301},
+    {"block":7,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.906,"p95":3.335,"p99":3.407,"elapsed":19.83},
+    {"block":7,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.84,"p95":3.63,"p99":3.71,"elapsed":17.334},
+    {"block":7,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.23,"p95":3.914,"p99":3.994,"elapsed":24.523},
+    {"block":8,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.227,"p95":3.669,"p99":3.749,"elapsed":23.92},
+    {"block":8,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.78,"p95":3.549,"p99":3.624,"elapsed":16.116},
+    {"block":8,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.861,"p95":2.335,"p99":2.407,"elapsed":19.853},
+    {"block":8,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.848,"p95":3.006,"p99":3.075,"elapsed":19.291},
+    {"block":9,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.801,"p95":3.429,"p99":3.504,"elapsed":16.173},
+    {"block":9,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.174,"p95":3.147,"p99":3.216,"elapsed":21.978},
+    {"block":9,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.865,"p95":2.26,"p99":2.335,"elapsed":19.049},
+    {"block":9,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.796,"p95":3.319,"p99":3.389,"elapsed":19.227},
+    {"block":10,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.841,"p95":3.784,"p99":3.852,"elapsed":21.552},
+    {"block":10,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.93,"p95":3.073,"p99":3.148,"elapsed":19.732},
+    {"block":10,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.135,"p95":3.115,"p99":3.184,"elapsed":21.62},
+    {"block":10,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.785,"p95":2.452,"p99":2.707,"elapsed":16.238},
+    {"block":11,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.905,"p95":2.946,"p99":3.015,"elapsed":19.54},
+    {"block":11,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.855,"p95":2.842,"p99":2.913,"elapsed":19.187},
+    {"block":11,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.757,"p95":2.374,"p99":2.457,"elapsed":15.732},
+    {"block":11,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.258,"p95":3.142,"p99":3.2,"elapsed":23.016},
+    {"block":12,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.129,"p95":3.026,"p99":3.094,"elapsed":21.944},
+    {"block":12,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.747,"p95":2.19,"p99":2.507,"elapsed":15.44},
+    {"block":12,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.804,"p95":3.043,"p99":3.115,"elapsed":19.156},
+    {"block":12,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.919,"p95":4.487,"p99":4.594,"elapsed":23.469},
+    {"block":13,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.761,"p95":2.362,"p99":2.461,"elapsed":15.343},
+    {"block":13,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.154,"p95":3.435,"p99":3.511,"elapsed":22.854},
+    {"block":13,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.843,"p95":3.241,"p99":3.319,"elapsed":19.902},
+    {"block":13,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.834,"p95":2.835,"p99":2.905,"elapsed":18.923},
+    {"block":14,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.849,"p95":2.934,"p99":3.004,"elapsed":19.278},
+    {"block":14,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.785,"p95":2.995,"p99":3.063,"elapsed":18.799},
+    {"block":14,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.179,"p95":3.374,"p99":3.44,"elapsed":22.96},
+    {"block":14,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.778,"p95":2.202,"p99":2.274,"elapsed":15.479},
+    {"block":15,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.908,"p95":3.725,"p99":3.801,"elapsed":20.266},
+    {"block":15,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.874,"p95":3.328,"p99":3.399,"elapsed":19.938},
+    {"block":15,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.939,"p95":2.28,"p99":2.359,"elapsed":15.464},
+    {"block":15,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.122,"p95":3.835,"p99":3.9,"elapsed":23.942},
+    {"block":16,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.132,"p95":3.449,"p99":3.515,"elapsed":22.831},
+    {"block":16,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.815,"p95":2.693,"p99":2.97,"elapsed":17.179},
+    {"block":16,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.931,"p95":3.138,"p99":3.213,"elapsed":20.178},
+    {"block":16,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.902,"p95":3.662,"p99":3.732,"elapsed":20.636},
+    {"block":17,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.807,"p95":2.446,"p99":2.927,"elapsed":16.738},
+    {"block":17,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.284,"p95":3.489,"p99":3.536,"elapsed":24.487},
+    {"block":17,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.041,"p95":3.195,"p99":3.266,"elapsed":20.866},
+    {"block":17,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.801,"p95":3.805,"p99":3.894,"elapsed":19.534},
+    {"block":18,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.031,"p95":3.518,"p99":3.601,"elapsed":21.832},
+    {"block":18,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.921,"p95":3.424,"p99":3.49,"elapsed":21.549},
+    {"block":18,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.267,"p95":4.51,"p99":4.618,"elapsed":25.172},
+    {"block":18,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.787,"p95":2.552,"p99":2.62,"elapsed":17.175},
+    {"block":19,"policy":"private","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":2.009,"p95":3.915,"p99":3.991,"elapsed":22.093},
+    {"block":19,"policy":"off","pattern":"distinct","n":240,"miss":240,"hit":0,"joined":0,"p50":1.838,"p95":3.171,"p99":3.238,"elapsed":19.754},
+    {"block":19,"policy":"private","pattern":"repeated","n":240,"miss":48,"hit":192,"joined":0,"p50":0.774,"p95":2.852,"p99":2.915,"elapsed":17.399},
+    {"block":19,"policy":"off","pattern":"repeated","n":240,"miss":240,"hit":0,"joined":0,"p50":2.411,"p95":3.817,"p99":3.944,"elapsed":25.763}
+  ]
+}

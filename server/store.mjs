@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { createWorkshopLedger } from './workshop-ledger.mjs';
 import { createSkillRegistry } from './skills.mjs';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -77,6 +78,7 @@ export function openStore(path) {
    CREATE INDEX IF NOT EXISTS owner_kind ON entries(owner,kind);
    CREATE INDEX IF NOT EXISTS kind ON entries(kind);
  `);
+  const ledger = createWorkshopLedger(db, check);
   const upsert = db.prepare(
     'INSERT INTO entries(id,owner,kind,body) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body',
   );
@@ -116,6 +118,7 @@ export function openStore(path) {
     return {
       views: list(owner, 'view').map((v) => ({ ...v, state: canvas(v.state) })),
       inbox: list(owner, 'mail'),
+      receipts: ledger.receipts(owner),
       rules: list(owner, 'rule'),
       decisions: decisions(owner, role),
     };
@@ -300,6 +303,7 @@ export function openStore(path) {
     db.prepare('INSERT OR REPLACE INTO board(id,body) VALUES(1,?)').run(JSON.stringify({ state, version }));
   }
   return {
+    ledger,
     skills: createSkillRegistry(db, check),
     load,
     persist,

@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { initialState, validPatch } from './plant';
+import { initialCanvas, studioState } from './workshop/contract';
+import { destination, type LinkResult } from './dashboardLinks';
 import { runSkill, skillView, type SkillSpec } from './skills';
 import type { Activity, AlertItem, CanvasState, Catalog, Client, Mail, Personal, Role } from './types';
 
@@ -25,30 +27,49 @@ function browserNetwork(info: NetworkInfo): NetworkInfo {
   };
 }
 const params = new URLSearchParams(location.search);
-export const joining = params.has('join');
+export const inCanvas = /^\/canvas\/?$/.test(location.pathname);
+const homePath = inCanvas ? '/canvas' : '/';
+const demoProfile = 'lignia.workshop.profile';
+const demoView = (scope: string) => 'lignia.workshop.view.' + scope;
+function lastOperator(managerPin: boolean): Profile {
+  try {
+    const id = sessionStorage.getItem(demoProfile);
+    if (id === 'viewer') return { role: 'viewer', name: 'Visita' };
+    if (id === 'manager' && !managerPin) return { role: 'manager', name: 'Luis' };
+    if (id === 'display') return { role: 'display', name: 'Muro' };
+  } catch {
+    /* Datos de una sesión efímera. */
+  }
+  return { role: 'operator', name: 'Ana' };
+}
+export const joining = !inCanvas && params.has('join');
 // A demonstration link opens an independent canvas. It neither replaces the
 // saved login nor sends a state:change to anyone watching the shared board.
-const previewView = params.get('preview');
-const preview = !joining && validPatch({ view: previewView }) ? (previewView as CanvasState['view']) : null;
+const preview = !inCanvas && !joining && params.has('preview');
 const requested = preview ? 'viewer' : params.get('role');
-const fromLink = (): Partial<CanvasState> => {
-  const link: Record<string, unknown> = {};
-  for (const [key, v] of params) {
-    if (!Object.hasOwn(initialState, key) || ['widgets', 'note', 'heading', 'proactivity'].includes(key))
-      continue;
-    const original = initialState[key as keyof CanvasState];
-    link[key] = Array.isArray(original)
-      ? v
-        ? v.split(',')
-        : []
-      : typeof original === 'boolean'
-        ? v === 'true'
-        : typeof original === 'number' || key === 'goal'
-          ? Number(v)
-          : v;
+const lastSelection = inCanvas ? 'lignia.last-canvas.v1' : 'lignia.last-view.v1';
+function lastView() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(lastSelection) || 'null');
+    if (typeof saved?.scope === 'string' && typeof saved?.search === 'string' && saved.search.length <= 1600)
+      return { scope: saved.scope, search: saved.search };
+  } catch {
+    /* Storage is optional. */
   }
-  return validPatch(link) ? link : {};
-};
+}
+function selectionSearch() {
+  const query = new URLSearchParams(location.search);
+  if (query.has('skills') && [...query.keys()].every((key) => ['skills', 'tab'].includes(key))) return;
+  if (
+    !location.search ||
+    (query.size === 1 &&
+      (query.get('join') === '1' ||
+        ['display', 'viewer'].includes(query.get('role') || '') ||
+        query.has('skills')))
+  )
+    return undefined;
+  return location.search;
+}
 function skillBrowser() {
   const fresh = () =>
     Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) => v.toString(16).padStart(2, '0')).join('');
@@ -89,9 +110,13 @@ function personalBoard(board: CanvasState, role: Role): CanvasState {
 }
 export function useLignia() {
   const [identity, setIdentity] = useState(0);
+  const [threadScope, setThreadScope] = useState('');
+  const [linkError, setLinkError] = useState('');
+  const navigation = useRef(0);
   const [profile, setProfile] = useState<Profile>({ role: 'operator', name: 'Visitante' });
   const [access, setAccess] = useState({
     localAdmin: false,
+    localModel: false,
     managerPin: false,
     online: false,
     skillDemo: false,
@@ -164,16 +189,36 @@ export function useLignia() {
     async (p: Profile) => {
       let device = p.device;
       try {
-        device ||= localStorage.getItem(deviceKey(p)) || undefined;
+        device ||=
+          (inCanvas ? sessionStorage.getItem('demo.' + deviceKey(p)) : localStorage.getItem(deviceKey(p))) ||
+          undefined;
       } catch {
         /* Session only. */
       }
       const payload = { ...p, device, ...(browser.current && { browser: browser.current }) };
       changeProfile.current = payload;
       try {
-        const result = await send('session:join', payload);
+        let search = p.role !== 'display' ? selectionSearch() : undefined;
+        if (inCanvas && p.role !== 'display' && (!search || login.current)) {
+          try {
+            search = sessionStorage.getItem(demoView(p.role)) || '?view=consumo';
+          } catch {
+            search = '?view=consumo';
+          }
+        }
+        const result = await send('session:join', {
+          ...payload,
+          ...(inCanvas ? { canvas: true } : {}),
+          search,
+          previous: search ? lastView() : undefined,
+        });
         login.current = { ...p, pair: undefined, device: result.device };
         try {
+          if (inCanvas) {
+            if (result.device) sessionStorage.setItem('demo.' + deviceKey(p), result.device);
+            sessionStorage.setItem(demoProfile, p.role);
+            return;
+          }
           if (result.device) localStorage.setItem(deviceKey(p), result.device);
           if (p.role !== 'display' && p.name !== 'Visitante')
             localStorage.setItem('lignia.profile', JSON.stringify({ name: p.name, role: p.role }));
@@ -235,7 +280,7 @@ export function useLignia() {
                     ? 'Visitante'
                     : saved?.name || (role === 'admin' ? 'Ana Silva' : 'Visitante');
         try {
-          await join(login.current || { role, name });
+          await join(login.current || (inCanvas ? lastOperator(info.managerPin) : { role, name }));
         } catch {
           await join({ role: 'operator', name: 'Visitante' });
           setNotice('Elige tu perfil para volver a entrar con PIN.');
@@ -262,6 +307,8 @@ export function useLignia() {
         beforeControl.current = null;
         setAdminPrivate(false);
       }
+      navigation.current++;
+      setThreadScope(data.threadScope || '');
       setProfile({ role: p.role, name: p.name });
       voice.current = data.voice || '';
       setPersonal(data.personal || empty);
@@ -273,21 +320,41 @@ export function useLignia() {
       setClients(data.clients);
       setActivity(data.activity);
       if (fresh || p.role === 'display' || (p.role === 'admin' && !inPrivate.current)) {
-        const publicRole = p.role === 'display' || p.role === 'admin';
-        const linked = fromLink();
-        const hasSelection = Object.keys(linked).length > 0;
+        const destination: LinkResult | undefined = data.destination;
+        const linked =
+          destination?.code === 'OK'
+            ? destination.patch
+            : data.previous?.code === 'OK'
+              ? data.previous.patch
+              : null;
+        const publicRole = p.role === 'display' || (p.role === 'admin' && !linked);
+        setLinkError(destination && destination.code !== 'OK' ? destination.error : '');
+        if (p.role === 'admin' && linked) {
+          inPrivate.current = true;
+          setAdminPrivate(true);
+        }
         const personal: Personal = data.personal || empty;
         const home = personal.views.find((v) => v.home)?.state;
-        // Scanning a QR always starts at the screen being visited. A personal
-        // home view only applies to a direct visit without a shared selection.
-        followMode(!publicRole && joining && !hasSelection);
-        const initial = publicRole
+        // A QR with no filters follows the board. A specific link is always private.
+        followMode(!publicRole && joining && !destination);
+        let initial = publicRole
           ? data.state
-          : preview && p.role === 'viewer'
-            ? { ...initialState, view: preview, ...linked }
-            : !joining && !hasSelection && home
+          : linked
+            ? { ...personalBoard(initialState, p.role), ...linked }
+            : !joining && home
               ? { ...initialState, ...home }
-              : { ...personalBoard(data.state, p.role), ...linked };
+              : personalBoard(data.state, p.role);
+        if (inCanvas) {
+          try {
+            initial = linked ? studioState({ ...initialCanvas, ...linked }) : initialCanvas;
+          } catch {
+            initial = initialCanvas;
+            setLinkError('Este Canvas admite Plywood y el escenario base de S31 a seis horas.');
+          }
+        }
+        if (inCanvas && fresh && login.current) {
+          history.replaceState(null, '', homePath);
+        }
         setState(initial);
         setMail(null);
         setRequest(null);
@@ -375,6 +442,18 @@ export function useLignia() {
     return () => clearTimeout(t);
   }, [notice]);
   const sharing = (profile.role === 'admin' && !adminPrivate) || !!control;
+  useEffect(() => {
+    if (!ready || !threadScope || sharing || following || linkError) return;
+    try {
+      if (inCanvas) sessionStorage.setItem(demoView(profile.role), destination(state));
+      sessionStorage.setItem(
+        lastSelection,
+        JSON.stringify({ scope: threadScope, search: destination(state) }),
+      );
+    } catch {
+      /* The active canvas is still usable. */
+    }
+  }, [state, ready, threadScope, sharing, following, linkError, profile.role]);
   // Private skills must never call change(), which can publish to the wall.
   const personalView = (spec?: SkillSpec) => {
     if (controlled.current || profile.role === 'display' || profile.role === 'viewer') return;
@@ -385,10 +464,99 @@ export function useLignia() {
     followMode(false);
     if (spec) setState((old) => ({ ...old, ...skillView(spec, old) }));
   };
+  // Follow only a registered, authorized destination. Back and Forward repeat
+  // the same server check and cannot restore another profile's private state.
+  const openDashboard = useCallback(
+    async (search: string, push = true) => {
+      const user = login.current;
+      if (!user || user.role === 'display' || controlled.current) {
+        setNotice('Devuelve el control de planta antes de abrir una vista privada.');
+        return false;
+      }
+      const at = ++navigation.current;
+      const before = currentSelection.current;
+      try {
+        const result = await send<{ ok: boolean; destination: LinkResult }>('view:resolve', { search });
+        if (
+          at !== navigation.current ||
+          user !== login.current ||
+          controlled.current ||
+          before !== currentSelection.current
+        )
+          return false;
+        if (result.destination.code !== 'OK') {
+          setLinkError(result.destination.error);
+          return false;
+        }
+        let selected = { ...personalBoard(initialState, user.role), ...result.destination.patch };
+        if (inCanvas) {
+          try {
+            selected = studioState({ ...initialCanvas, ...result.destination.patch });
+          } catch {
+            setLinkError('Este Canvas admite Plywood y el escenario base de S31 a seis horas.');
+            return false;
+          }
+        }
+        const mode = preview && user.role === 'viewer' ? 'preview' : 'private';
+        if (push) {
+          history.replaceState(
+            {
+              scope: threadScope,
+              selection: destination(before, mode),
+              wall: user.role === 'admin' && !inPrivate.current,
+              follow: track.current,
+            },
+            '',
+          );
+          const target = destination(selected, mode);
+          history.pushState({ scope: threadScope, selection: target }, '', homePath + target);
+        }
+        if (user.role === 'admin') {
+          inPrivate.current = true;
+          setAdminPrivate(true);
+        }
+        followMode(false);
+        setLinkError('');
+        setState(selected);
+        return true;
+      } catch (error) {
+        if (at === navigation.current) setNotice((error as Error).message);
+        return false;
+      }
+    },
+    [threadScope, send],
+  );
+  useEffect(() => {
+    if (!threadScope) return;
+    function navigate(event: PopStateEvent) {
+      const point = event.state;
+      if (!point?.selection) return;
+      if (point.scope !== threadScope || controlled.current) {
+        setLinkError('La sesión cambió. Abre el enlace de nuevo con tu perfil actual.');
+        return;
+      }
+      if (point.wall && login.current?.role === 'admin') {
+        navigation.current++;
+        inPrivate.current = false;
+        setAdminPrivate(false);
+        setState(currentBoard.current);
+        setLinkError('');
+      } else if (point.follow && login.current) {
+        navigation.current++;
+        followMode(true);
+        setState(personalBoard(currentBoard.current, login.current.role));
+        setLinkError('');
+      } else void openDashboard(point.selection, false);
+    }
+    window.addEventListener('popstate', navigate);
+    return () => window.removeEventListener('popstate', navigate);
+  }, [threadScope, openDashboard]);
   const directWall = () => {
     if (profile.role !== 'admin') return;
     inPrivate.current = false;
     setAdminPrivate(false);
+    setLinkError('');
+    if (history.state?.scope === threadScope || selectionSearch()) history.replaceState(null, '', '/');
     setState(currentBoard.current);
   };
   const change = useCallback(
@@ -407,11 +575,24 @@ export function useLignia() {
           );
         return Boolean(await run('state:change', { patch, version: expected }));
       }
+      if (!joining && !params.has('skills')) {
+        const mode = preview && profile.role === 'viewer' ? 'preview' : 'private';
+        const from = destination(state, mode);
+        const to = destination({ ...state, ...patch }, mode);
+        if (to !== from) {
+          const point = { scope: threadScope, selection: to };
+          if (patch.view && patch.view !== state.view) {
+            history.replaceState({ scope: threadScope, selection: from, follow: track.current }, '');
+            history.pushState(point, '', homePath + to);
+          } else history.replaceState(point, '', homePath + to);
+          setLinkError('');
+        }
+      }
       followMode(false);
       setState((old) => ({ ...old, ...patch }));
       return true;
     },
-    [run, sharing, control, state, profile.role],
+    [run, sharing, control, state, profile.role, threadScope],
   );
   const follow = (live = true) => {
     followMode(live);
@@ -425,6 +606,13 @@ export function useLignia() {
   return {
     profile,
     identity,
+    threadScope,
+    openDashboard,
+    linkError,
+    dismissLink: () => {
+      history.replaceState(null, '', preview ? '/?preview=' + state.view : homePath);
+      setLinkError('');
+    },
     join,
     access,
     state,

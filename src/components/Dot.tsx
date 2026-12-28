@@ -21,11 +21,22 @@ import {
 } from 'lucide-react';
 import { isReadingRequest, isSkillRequest, parseSpec, skillDescription, type SkillProposal } from '../skills';
 import { joining } from '../useLignia';
+import {
+  capabilities,
+  originLabel,
+  rendererIds,
+  sameData,
+  turnContext,
+  verifiedPanel,
+} from '../canvasContract';
+import { destination } from '../dashboardLinks';
+import { loadThread, saveThread, newId, followUp, type Message } from '../turnHistory';
+import { Rating, Waiting } from './TurnControls';
 import { MobileRemote } from './MobileRemote';
 import { Preview } from './Steam';
 import { Orb } from './Orb';
 import { askAgent, getAgentStatus, subscribeAgentStatus, warmupAgent } from '../ai/agent';
-import { nextStep, roles, roleSummary, titles, related, steamOutlook } from '../plant';
+import { months, nextStep, roles, roleSummary, titles, related, steamOutlook } from '../plant';
 import type { AppSession } from '../useLignia';
 import type { Reply, Rule } from '../types';
 
@@ -44,7 +55,6 @@ function storePreference(key: string, value: boolean) {
   }
 }
 export type Conversation = { ask: (q: string) => void; beginSkill: () => void };
-type Message = Reply & { user?: boolean; id: number; changed?: boolean; privateSkill?: boolean };
 type Props = {
   ref: Ref<Conversation>;
   app: AppSession;
@@ -62,6 +72,7 @@ function prompts(app: AppSession) {
   const { state } = app;
   if (state.view === 'consumo')
     return [
+      ...(state.lines.length > 1 ? ['Consultar consumo en ' + months[state.end].toLowerCase()] : []),
       state.lines.length === 1 ? 'Comparar ambas líneas' : 'Mostrar solo Línea 2',
       state.start === 0 ? 'Ampliar de abril a junio' : 'Ver el semestre completo',
     ];
@@ -201,13 +212,21 @@ function Initiative({ app }: { app: AppSession }) {
 
 export function Dot({ ref, app, rule, decision, source, close, open, manage, inbox, skills }: Props) {
   const { state, profile, sharing, catalog } = app;
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [thread] = useState(() => loadThread(app.threadScope));
+  const [messages, setMessages] = useState<Message[]>(thread.messages);
+  const threadId = useRef(thread.id);
+  const activeTurn = useRef('');
+  const revision = useRef(1);
+  useEffect(() => {
+    saveThread(app.threadScope, threadId.current, messages);
+  }, [app.threadScope, messages]);
   const [input, setInput] = useState(''),
     [busy, setBusy] = useState(false);
   const [voice, setVoice] = useState<'idle' | 'listening' | 'processing' | 'starting'>('idle');
   const [read, setRead] = useState(() => preference('read'));
   const [local, setLocal] = useState(() => preference('local'));
-  const [available, setAvailable] = useState(false);
+  const [devModel, setDevModel] = useState(false);
+  const available = import.meta.env.DEV ? devModel : app.access.localModel;
   const [designing, setDesigning] = useState(false);
   const [settings, setSettings] = useState(false),
     [help, setHelp] = useState('');
@@ -219,9 +238,16 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
   const audioActive = useRef(false),
     life = useRef(0),
     timer = useRef<number | undefined>(undefined),
-    next = useRef(1);
+    next = useRef((thread.messages.at(-1)?.id ?? 0) + 1);
   const current = useRef(state);
   const currentApp = useRef(app);
+  if (
+    current.current !== state ||
+    currentApp.current.sharing !== sharing ||
+    currentApp.current.control !== app.control ||
+    currentApp.current.connected !== app.connected
+  )
+    revision.current++;
   currentApp.current = app;
   current.current = state;
   const model = app.access.online && !local;
@@ -262,11 +288,11 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
     );
   }, [activeSkill, topic]);
   useEffect(() => {
-    if (settings)
+    if (import.meta.env.DEV && settings)
       fetch('/models/lignia-model.json')
         .then((r) => r.json())
-        .then(() => setAvailable(true))
-        .catch(() => setAvailable(false));
+        .then(() => setDevModel(true))
+        .catch(() => setDevModel(false));
   }, [settings]);
   useEffect(() => {
     if (list.current) list.current.scrollTop = messages.length ? list.current.scrollHeight : 0;
@@ -296,9 +322,19 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
     };
     speechSynthesis.speak(msg);
   }
-  const add = (item: Omit<Message, 'id'>) =>
-    setMessages((m) => [...m.slice(-29), { ...item, id: next.current++ }]);
-  async function ask(q: string) {
+  const add = (item: Omit<Message, 'id'>) => {
+    const entry = { ...item, id: next.current++ };
+    setMessages((m) => [...m.slice(-29), entry]);
+  };
+  function cancelTurn(announce = true) {
+    const turnId = activeTurn.current;
+    if (!turnId) return;
+    activeTurn.current = '';
+    setBusy(false);
+    void app.send('dot:cancel', { turnId }).catch(() => {});
+    if (announce) add({ engine: 'Dot', text: 'Consulta cancelada. Conservé tu selección.' });
+  }
+  async function ask(q: string, fixed = false) {
     if (busy || voice !== 'idle' || !q.trim()) return;
     const text = q.trim(),
       id = life.current;
@@ -391,45 +427,104 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
       }
       return;
     }
+    const turnId = newId();
+    activeTurn.current = turnId;
+    const context = turnContext(state, catalog, {
+      turnId,
+      contextId: threadId.current,
+      revision: revision.current,
+      boardVersion: app.version,
+    });
+    const follow = followUp(messages.at(-1), text, context.selection);
+    const label = originLabel(state);
+    const currentTurn = () => life.current === id && activeTurn.current === turnId;
+    const stale = () =>
+      current.current !== state ||
+      !currentApp.current.connected ||
+      currentApp.current.sharing !== sharing ||
+      revision.current !== context.revision ||
+      (sharing && currentApp.current.version !== context.boardVersion);
     setBusy(true);
-    add({ text, engine: '', user: true });
+    add({ text, engine: '', user: true, issuedFor: context.selection });
     try {
       const history = messages
-        .filter((m) => !m.privateSkill)
+        .filter((m) => !m.privateSkill && !m.draft && !m.decision && m.issuedFor === context.selection)
         .slice(-4)
         .map((m) => (m.user ? 'Usuario: ' : 'Dot: ') + m.text);
       const { reply } = await app.send<{ ok: boolean; reply: Reply & { unknown?: boolean } }>('dot:ask', {
-        text,
+        text: follow || text,
         state,
+        context,
+        metadata: capabilities(),
         privateView: app.adminPrivate,
-        local,
+        local: local || fixed || !!follow,
         history,
       });
-      if (life.current !== id) return;
-      if (reply.unknown && ai.state === 'ready') {
+      if (!currentTurn()) return;
+      if (!sameData(reply.context, context)) {
+        add({ engine: 'Dot', text: 'La respuesta corresponde a otro turno. Repite la consulta.' });
+        return;
+      }
+      if (reply.unknown && ai.state === 'ready' && !reply.code && !stale()) {
         const intent = await askAgent(text, state);
         if (intent.engine === 'transformers' && intent.intent !== 'unknown') Object.assign(reply, intent);
       }
-      if (life.current !== id) return;
-      if (reply.patch) {
-        if (
-          current.current !== state ||
-          currentApp.current.sharing !== sharing ||
-          !(await app.change(reply.patch, app.version))
-        ) {
-          add({
-            text: 'La vista cambió mientras analizaba el pedido. Inténtalo de nuevo con la selección actual.',
-            engine: reply.engine,
-          });
-          return;
-        }
+      if (!currentTurn()) return;
+      if (stale()) {
+        add({
+          label,
+          target: destination(state),
+          engine: 'Vista anterior',
+          text: 'La vista cambió durante la consulta. Vuelve al origen para repetirla.',
+        });
+        return;
       }
-      add({ ...reply, changed: !!reply.patch });
+      const target = { ...state, ...(reply.selection || reply.patch) };
+      const panel = reply.panel && verifiedPanel(reply.panel, target, catalog, rendererIds, turnId);
+      if (
+        reply.panel &&
+        (!panel || (reply.patch && destination({ ...state, ...reply.patch }) !== panel.target))
+      ) {
+        add({ label, engine: 'Dot', text: 'No pude verificar los datos del panel. Conservé tu selección.' });
+        return;
+      }
+      if (reply.patch && !(await app.change(reply.patch, context.boardVersion))) {
+        if (currentTurn())
+          add({ label, engine: 'Dot', text: 'La vista cambió. Repite el pedido con la selección actual.' });
+        return;
+      }
+      if (!currentTurn()) return;
+      add({
+        ...reply,
+        panel: undefined,
+        context: undefined,
+        turnId,
+        issuedFor: context.selection,
+        changed: !!reply.patch,
+        label:
+          panel?.title ||
+          (reply.code && reply.source === 'udec' && !reply.reason
+            ? 'Plywood · Histórico mensual'
+            : reply.code === 'OUT_OF_CATALOG' && !reply.source
+              ? 'Forecast · Simulación'
+              : originLabel(target)),
+        target: panel?.target,
+        retry:
+          ['UNAVAILABLE', 'TIMEOUT', 'INVALID_RESPONSE'].includes(reply.code ?? '') &&
+          !reply.patch &&
+          !reply.draft &&
+          !reply.decision
+            ? text
+            : undefined,
+      });
       if (read) speak(reply.text + (reply.precedent ? ' Pauta aprobada. ' + reply.precedent.guidance : ''));
     } catch (error) {
-      add({ text: (error as Error).message, engine: 'Sin respuesta' });
+      if (currentTurn()) add({ label, text: (error as Error).message, engine: 'Sin respuesta' });
     } finally {
-      setBusy(false);
+      if (currentTurn()) {
+        activeTurn.current = '';
+        setBusy(false);
+      }
     }
   }
   function beginSkill() {
@@ -667,6 +762,9 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
           <button
             className="link"
             onClick={() => {
+              cancelTurn(false);
+              void app.run('dot:clear', { contextId: threadId.current });
+              threadId.current = newId();
               setMessages([]);
               setSettings(false);
               setHelp('');
@@ -819,8 +917,43 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
             )}
             {messages.map((m) => (
               <div key={m.id} className={'bubble' + (m.user ? ' mine' : '')}>
+                {m.label && <div className="turn-origin">{m.label}</div>}
                 <p>{m.text}</p>
-                {m.changed && (
+                {m.choices?.length && messages.at(-1) === m && m.issuedFor === destination(state) ? (
+                  <div className="turn-options" role="group" aria-label="Precisar consulta">
+                    {m.choices.map((choice) => (
+                      <button
+                        disabled={busy || !app.connected}
+                        key={choice.label}
+                        onClick={() => void ask(choice.question, true)}
+                      >
+                        {choice.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {m.retry && messages.at(-1) === m && m.issuedFor === destination(state) && (
+                  <button
+                    className="link"
+                    disabled={busy || !app.connected}
+                    onClick={() => void ask(m.retry!)}
+                  >
+                    <RotateCcw size={13} /> Reintentar lectura
+                  </button>
+                )}
+                {m.target && (!m.changed || m.target !== destination(state)) && (
+                  <button
+                    className="link turn-target"
+                    disabled={!app.connected || !!app.control}
+                    onClick={async () => {
+                      if (await app.openDashboard(m.target!)) close();
+                    }}
+                  >
+                    {m.engine === 'Vista anterior' ? 'Volver al origen' : 'Abrir en mi panel'}{' '}
+                    <ArrowUpRight size={14} />
+                  </button>
+                )}
+                {m.changed && (!m.target || m.target === destination(state)) && (
                   <button
                     className="changed"
                     onClick={() => {
@@ -854,7 +987,16 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
                     Registrar decisión
                   </button>
                 )}
-                {m.reason && <small>{m.reason}</small>}
+                {m.reason && <small className="turn-reason">{m.reason}</small>}
+                <Rating
+                  app={app}
+                  message={m}
+                  saved={(score, voteReason) =>
+                    setMessages((log) =>
+                      log.map((item) => (item.id === m.id ? { ...item, score, voteReason } : item)),
+                    )
+                  }
+                />
                 {!m.user && (
                   <footer>
                     {m.engine}
@@ -866,16 +1008,19 @@ export function Dot({ ref, app, rule, decision, source, close, open, manage, inb
                 )}
               </div>
             ))}
-            {busy && (
-              <div className="thinking" role="status">
-                Dot está analizando la selección…
-              </div>
-            )}
+            {busy &&
+              (activeTurn.current ? (
+                <Waiting cancel={() => cancelTurn()} />
+              ) : (
+                <div className="thinking" role="status">
+                  Preparando el borrador…
+                </div>
+              ))}
           </div>
           {!messages.length && !designing && (
             <div className="suggestions">
               {prompts(app).map((q) => (
-                <button key={q} onClick={() => ask(q)}>
+                <button key={q} onClick={() => ask(q, true)}>
                   {q}
                   <ArrowUpRight size={15} />
                 </button>

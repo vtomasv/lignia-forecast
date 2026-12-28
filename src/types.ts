@@ -163,14 +163,32 @@ export interface Mail {
   task: boolean;
   done: boolean;
 }
+export type Receipt = { id: string; alertId: string; sensor: string; createdAt: string };
+export type AlertProposal = {
+  id: string;
+  alertId: string;
+  sensor: string;
+  observed: string;
+  revision: number;
+  expires: number;
+  status: 'INPUT_REQUIRED';
+};
 export interface Personal {
+  receipts?: Receipt[];
   skills?: import('./skills').SkillBook;
   views: SavedView[];
   rules: Rule[];
   inbox: Mail[];
   decisions: Decision[];
 }
+export type Score = 'up' | 'down';
 export interface Reply {
+  code?: string;
+  choices?: { label: string; question: string }[];
+  context?: import('./canvasContract').TurnContext;
+  responseId?: string;
+  selection?: Partial<CanvasState>;
+  panel?: import('./canvasContract').Panel;
   text: string;
   engine: string;
   patch?: Partial<CanvasState>;

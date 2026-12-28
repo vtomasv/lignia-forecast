@@ -1,0 +1,161 @@
+/* Dot and the private sidebar reuse the canvas palette and density. */
+.turn-origin {
+  margin-bottom: 7px;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--blue-text);
+}
+.turn-options,
+.turn-wait,
+.review-actions,
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+.turn-options button,
+.rating button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+  border-radius: 7px;
+  font-weight: 650;
+  font-size: 12px;
+  min-height: 32px;
+}
+.turn-options button {
+  background: var(--soft);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+}
+.turn-options button:hover,
+.rating button:hover {
+  background: var(--sage);
+}
+.rating {
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  gap: 3px;
+}
+.rating span {
+  margin-right: auto;
+  flex: 1;
+}
+.rating button {
+  width: 30px;
+  min-height: 30px;
+}
+.rating button[aria-pressed='true'] {
+  color: white;
+  background: var(--green);
+}
+.rating select {
+  font: inherit;
+  flex-basis: 100%;
+  width: 100%;
+  padding: 6px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+.bubble .turn-target,
+.turn-wait .link,
+.private-queue .link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.bubble .turn-reason {
+  display: block;
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.turn-wait {
+  padding: 10px 0;
+}
+.turn-wait span[role='timer'] {
+  font-variant-numeric: tabular-nums;
+}
+.turn-wait .link {
+  min-height: 32px;
+}
+.review-actions {
+  gap: 8px 16px;
+}
+.review-actions .link,
+.reviewed,
+.receipt-list b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+}
+.reviewed,
+.receipt-list b {
+  font-size: 13px;
+  color: var(--green);
+}
+.review-details .entry h3,
+.private-queue .link,
+.receipt-list .entry {
+  margin-top: 8px;
+}
+.receipt-list small {
+  overflow-wrap: anywhere;
+}
+.private-queue small {
+  display: block;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.model-rail .private-queue p {
+  margin: 6px 0 0;
+}
+.link-warning {
+  margin: 12px 0;
+  border-left: 3px solid var(--orange);
+  background: var(--risk-wash);
+  padding: 12px 15px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.link-warning b {
+  color: var(--risk-text);
+}
+.link-warning .chips {
+  margin-top: 7px;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .turn-options button,
+  .turn-wait .link,
+  .rating button,
+  .review-actions .link {
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .rating button {
+    width: 42px;
+  }
+  .rating,
+  .turn-origin,
+  .bubble .turn-reason {
+    font-size: 12px;
+  }
+  .rating select {
+    min-height: 40px;
+    font-size: 16px;
+  }
+}

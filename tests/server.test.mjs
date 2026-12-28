@@ -83,8 +83,18 @@ test('simulated alerts arrive with chart context, persist across joins and can b
   assert.match(alert.message, /01:50/);
   const late = await client('viewer', 'María');
   assert.equal(late.initial.alerts[0].id, alert.id);
-  assert.equal((await emit(viewer, 'alert:ack', { id: alert.id })).ok, true);
+  assert.equal((await emit(viewer, 'alert:prepare', { id: alert.id })).ok, false);
+  assert.equal((await emit(admin, 'alert:ack', { id: alert.id })).ok, false);
+  const { proposal } = await emit(admin, 'alert:prepare', { id: alert.id });
+  assert.equal(proposal.status, 'INPUT_REQUIRED');
+  const command = { id: alert.id, proposalId: proposal.id, decision: 'confirm' };
+  assert.equal((await emit(viewer, 'alert:ack', command)).ok, false);
+  const results = await Promise.all(Array.from({ length: 20 }, () => emit(admin, 'alert:ack', command)));
+  assert.ok(results.every(r => r.ok && r.receipt.id === results[0].receipt.id));
+  assert.equal(results.filter(r => r.created).length, 1);
+  assert.equal(server.getSnapshot().activity.filter(i => i.type === 'acknowledgement').length, 1);
   assert.equal(server.getSnapshot().activity[0].type, 'acknowledgement');
+  assert.equal((await emit(admin, 'alert:status', { id: alert.id })).receipt.id, results[0].receipt.id);
   assert.equal((await emit(viewer, 'alert:ack', { id: 'missing' })).ok, false);
 });
 

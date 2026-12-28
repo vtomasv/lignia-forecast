@@ -1,31 +1,13 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, ExternalLink, ArrowUpRight, RefreshCw } from 'lucide-react';
+import { destination } from '../dashboardLinks';
 import type { CanvasState } from '../types';
 import type { AppSession } from '../useLignia';
 import { Modal, type DialogProps } from './Dialogs';
 
 export function chartLink(base: string, state: CanvasState) {
-  const query = new URLSearchParams({ join: '1', view: state.view });
-  // Share only the filters relevant to this chart. Do not encode a private
-  // heading, a shift note, a custom formula or filters from another view.
-  const fields: Record<CanvasState['view'], (keyof CanvasState)[]> = {
-    consumo: ['start', 'end', 'lines', 'table', 'chartType', 'showProjection', 'showTrackRecord'],
-    forecast: ['sensor', 'scenario', 'history', 'horizon', 'showTrackRecord', 'showNeighbors'],
-    pulse: ['pulseMode', 'subset'],
-    water: ['waterTarget'],
-    production: [],
-    trampas: ['showRates', 'table'],
-    estabilidad: ['lines', 'table'],
-    potencial: ['table'],
-    formacion: ['table'],
-  };
-  query.set('zoom', String(state.zoom));
-  for (const key of fields[state.view]) {
-    const value = state[key];
-    if (value !== undefined) query.set(key, String(value));
-  }
-  return base + '/?' + query.toString();
+  return base + '/' + destination(state, 'join');
 }
 export function QR({ url, size = 112 }: { url: string; size?: number }) {
   const [data, setData] = useState('');

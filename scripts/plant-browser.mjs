@@ -184,10 +184,11 @@ try {
   console.log('✓ Vista personal de inicio, seguimiento tras escanear y separación al explorar.');
   await click(admin, 'Mostrar QR');
   await click(admin, 'Esta vista');
-  await admin.waitForFunction(() => document.querySelector('#share-url').value.includes('start=3'));
+  await admin.waitForFunction(() => document.querySelector('#share-url').value.includes('from=2026-04'));
   await admin.waitForTimeout(220);
   const snapshot = await scan(admin, '.qr-stage img');
   assert.ok(snapshot.includes('lines=line2'));
+  assert.ok(snapshot.includes('to=2026-06') && snapshot.includes('v=1'));
   await click(admin, 'Cerrar ventana');
   const linkUser = await windowFor(snapshot, 390, 844);
   await profile(linkUser, 'Operario', 'Otra visita');

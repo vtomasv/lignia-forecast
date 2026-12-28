@@ -145,7 +145,17 @@ export function createLigniaServer({
   app.get('/api/network', (_req, res) => res.json(network()));
   const getBoard = () => ({ state, version });
   readApi(app, getBoard, store, config);
-  const hub = installSessions({ app, io, config, store, sessions, getSnapshot, getBoard, record });
+  const hub = installSessions({
+    app,
+    io,
+    config,
+    store,
+    sessions,
+    getSnapshot,
+    getBoard,
+    record,
+    localModel: () => existsSync(resolve(staticDir, 'models/lignia-model.json')),
+  });
   function committed() {
     store.persist(state, version);
     hub.evaluate();
@@ -156,10 +166,12 @@ export function createLigniaServer({
     if (
       req.method === 'GET' &&
       !req.path.startsWith('/api/') &&
+      !req.path.startsWith('/models/') &&
       req.accepts('html') &&
       existsSync(indexPath)
     ) {
-      return res.sendFile(indexPath);
+      // Resolve only the entry file relative to dist. The workspace itself may be hidden.
+      return res.sendFile('index.html', { root: staticDir });
     }
     return res.status(404).json({
       error: existsSync(indexPath)
@@ -254,18 +266,6 @@ export function createLigniaServer({
       if (delay) timers.set(id, setTimeout(deliver, delay * 1000));
       else deliver();
       ack({ ok: true, scheduled });
-    });
-
-    socket.on('alert:ack', (payload = {}, ack = () => {}) => {
-      const session = authorized(socket, ack, false);
-      if (!session) return;
-      const alert = alerts.find((item) => item.id === payload?.id);
-      if (!alert) {
-        ack({ ok: false, error: 'La alerta ya no está disponible.' });
-        return;
-      }
-      record('acknowledgement', `Revisó la alerta de ${alert.sensor}.`, session.name);
-      ack({ ok: true });
     });
 
     socket.on('demo:reset', (...args) => {

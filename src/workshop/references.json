@@ -1,0 +1,597 @@
+{
+  "udec": {
+    "type": "Estudio",
+    "title": "Fernández Cea, UdeC, 2026, Plywood, tablas 3.27 y 3.28",
+    "url": "https://repositorio.udec.cl/items/1781d1c5-e15f-4426-8ef8-a2d0ccdd3da6",
+    "note": "El estudio de vapor aporta seis agregados mensuales por línea y planta. La tabla 3.27, p. 47, permite verificar el ejemplo.",
+    "limit": "Las tasas en t/m³ se convierten a kg/m³. No inferir causalidad horaria ni sumar tasas."
+  },
+  "ui": {
+    "type": "Estándar",
+    "title": "A2UI 1.0, ciclo de la superficie, enlaces y funciones",
+    "url": "https://a2ui.org/specification/v1.0-a2ui/",
+    "note": "Un valor dinámico puede venir de @path. requiresUserActivation restringe funciones del renderizador a gestos reales.",
+    "limit": "La regla que obliga a enlazar todas las cifras y validar su origen corresponde a CMPC."
+  },
+  "ext": {
+    "type": "Estándar",
+    "title": "A2UI 1.0 sobre A2A, capacidades y mensajes",
+    "url": "https://a2ui.org/specification/v1.0-a2ui-extension-specification/",
+    "note": "La oferta del cliente aplica al mensaje actual. Una lista de mensajes se procesa en orden y admite fallos parciales.",
+    "limit": "La activación de la extensión por sí sola no habilita componentes. La lista completa carece de atomicidad."
+  },
+  "catalog": {
+    "type": "Estándar",
+    "title": "A2UI, catálogos y componentes",
+    "url": "https://a2ui.org/concepts/catalogs/",
+    "note": "La superficie elige catálogo por defecto y un componente puede referir otro mediante @catalogId.",
+    "limit": "Lignia debe determinar qué catálogos conoce, acepta y retira."
+  },
+  "a2a": {
+    "type": "Estándar",
+    "title": "Agent2Agent 1.0.0, operaciones, mensajes y tareas",
+    "url": "https://a2a-protocol.org/v1.0.0/specification/",
+    "note": "Define Agent Card, SendMessage, taskId, contextId y parámetros de servicio. Exige coherencia entre tarea e hilo.",
+    "limit": "Los identificadores de correlación no autorizan al portador. Se fija 1.0 para reproducir el ensayo."
+  },
+  "life": {
+    "type": "Estándar",
+    "title": "A2A, Life of a Task",
+    "url": "https://a2a-protocol.org/latest/topics/life-of-a-task/",
+    "note": "Permite varios trabajos en un contexto y reanudar uno interrumpido. Una tarea terminal permanece cerrada.",
+    "limit": "Aceptar cancelación o recibir un timeout no equivale a deshacer un efecto externo."
+  },
+  "mcp": {
+    "type": "Estándar",
+    "title": "MCP, Tools, revisión de 25 nov 2025",
+    "url": "https://modelcontextprotocol.io/specification/2025-11-25/server/tools",
+    "note": "Una herramienta declara nombre y esquema de entrada y puede describir salida estructurada.",
+    "limit": "Versión de referencia para el contrato de herramientas. El anfitrión decide permisos y vigencia."
+  },
+  "auth": {
+    "type": "Estándar",
+    "title": "IETF RFC 8693, OAuth 2.0 Token Exchange",
+    "url": "https://www.rfc-editor.org/rfc/rfc8693.html",
+    "note": "Permite intercambiar credenciales con destinatario y alcance definidos y representar al actor.",
+    "limit": "W4 debe comprobar si el proveedor real soporta delegación, límites y trazabilidad."
+  },
+  "guard": {
+    "type": "Guía",
+    "title": "OWASP, Transaction Authorization",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html",
+    "note": "Vincular la aprobación con los atributos visibles de la transacción y verificarlos en el servidor.",
+    "limit": "El consentimiento para revisar una alerta no autoriza otras operaciones."
+  },
+  "authz": {
+    "type": "Guía",
+    "title": "OWASP, Authorization Cheat Sheet",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+    "note": "Denegar por defecto y evaluar permisos por solicitud.",
+    "limit": "El rol mostrado en la pantalla solo orienta la experiencia."
+  },
+  "ot": {
+    "type": "Guía",
+    "title": "NIST SP 800-82 Rev. 3, Guide to OT Security",
+    "url": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+    "note": "Trata disponibilidad y riesgos propios de tecnología operacional.",
+    "limit": "La exclusión completa de escrituras a DCS, APC y PLC proviene de W1."
+  },
+  "url": {
+    "type": "Guía",
+    "title": "OWASP, Unvalidated Redirects and Forwards",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
+    "note": "Registrar destinos por identificador y restringir parámetros.",
+    "limit": "Un destino en el mismo dominio también puede exigir otros permisos."
+  },
+  "wcag": {
+    "type": "Estándar",
+    "title": "W3C, WCAG 2.2, mensajes de estado 4.1.3",
+    "url": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html",
+    "note": "Permite anunciar cambios sin desplazar el foco del usuario.",
+    "limit": "Verificar con teclado y lector real. Las pruebas de DOM no sustituyen esa revisión."
+  },
+  "http": {
+    "type": "Estándar",
+    "title": "IETF RFC 9110, precondiciones HTTP, sección 13.1.1",
+    "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1",
+    "note": "If-Match permite condicionar una operación a una versión del recurso.",
+    "limit": "La revisión del tablero es una barrera adicional de aplicación."
+  },
+  "errors": {
+    "type": "Estándar",
+    "title": "IETF RFC 9457, Problem Details for HTTP APIs",
+    "url": "https://www.rfc-editor.org/rfc/rfc9457.html",
+    "note": "Estructura fallos en el borde HTTP y admite extensiones.",
+    "limit": "El coordinador debe mapear por separado errores A2A, estados de negocio y eventos del SDK."
+  },
+  "zhang": {
+    "type": "Artículo",
+    "title": "Zhang et al., Human-Centered Explainable AI for Time Series Forecasting, 2026",
+    "url": "https://link.springer.com/article/10.1007/s10796-026-10697-4",
+    "note": "Ocho operadores de deslignificación evaluaron un tablero. Valoraron la comparación histórica, la interacción y las bandas de incertidumbre.",
+    "limit": "El estudio usa otro proceso y un grupo pequeño. No determina cuántos espacios necesita Lignia."
+  },
+  "atzl": {
+    "type": "Artículo",
+    "title": "Atzl et al., diseño por roles en logística forestal, 2019",
+    "url": "https://www.mdpi.com/2220-9964/8/1/41",
+    "note": "Identificaron cuatro roles y seis tareas. La evaluación terminó con cinco expertos tras dos semanas.",
+    "limit": "Los roles de logística forestal requieren adaptación a producción."
+  },
+  "amershi": {
+    "type": "Artículo",
+    "title": "Amershi et al., Guidelines for Human-AI Interaction, CHI 2019",
+    "url": "https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/",
+    "note": "Cuarenta y nueve profesionales probaron las pautas sobre 20 productos. Importan la corrección, el contexto y el control del usuario.",
+    "limit": "Una heurística de diseño no mide el beneficio industrial de un flujo."
+  },
+  "horvitz": {
+    "type": "Artículo",
+    "title": "Horvitz, Principles of Mixed-Initiative User Interfaces, CHI 1999",
+    "url": "https://www.microsoft.com/en-us/research/publication/principles-mixed-initiative-user-interfaces/",
+    "note": "Relaciona la iniciativa automática con la incertidumbre, el costo de interrumpir y la posibilidad de rectificar.",
+    "limit": "Cada sitio debe determinar los costos y canales apropiados."
+  },
+  "df2": {
+    "type": "Artículo",
+    "title": "Wang et al., Data Formulator 2, CHI 2025",
+    "url": "https://www.microsoft.com/en-us/research/publication/data-formulator-2-iteratively-creating-rich-visualizations-with-ai/",
+    "note": "Ocho participantes iteraron sobre representaciones, datos e historial de análisis.",
+    "limit": "Exploración analítica con una muestra pequeña. No demuestra continuidad segura entre dominios."
+  },
+  "evo": {
+    "type": "Artículo",
+    "title": "Peng et al., EvoGenUI-Bench, EMNLP 2026, versión de autores",
+    "url": "https://arxiv.org/abs/2608.29387",
+    "note": "En 150 tareas de cinco turnos, el mejor modelo entre ocho acertó el 74,9 % de los turnos y completó el 37,3 % de los episodios.",
+    "limit": "Generación de interfaces web. Es una razón para medir secuencias, sin equivalencia directa con A2UI o Phi."
+  },
+  "theater": {
+    "type": "Preprint",
+    "title": "Imteyaz et al., Design Theater, 2026",
+    "url": "https://arxiv.org/abs/2607.22928",
+    "note": "Evalúa 24 tareas de interfaz y contrasta las explicaciones del generador con la funcionalidad implementada.",
+    "limit": "Las herramientas y rúbricas difieren del catálogo de CMPC. Verificar el comportamiento real."
+  },
+  "mac": {
+    "type": "Preprint",
+    "title": "Kong et al., Macaron-A2UI, 2026",
+    "url": "https://arxiv.org/abs/2605.24830",
+    "note": "Entrena modelos para producir controles y texto en diálogos personales. Publica A2UI-Bench para evaluar decisiones de interfaz.",
+    "limit": "El nombre del benchmark no acredita compatibilidad con el estándar A2UI ni con el catálogo industrial."
+  },
+  "clamber": {
+    "type": "Artículo",
+    "title": "CLAMBER, ACL 2024",
+    "url": "https://aclanthology.org/2024.acl-long.578/",
+    "note": "Unas 12.000 muestras de ambigüedad muestran límites al identificar y aclarar preguntas con modelos generales.",
+    "limit": "El conjunto de evaluación y el idioma de planta son diferentes."
+  },
+  "ask": {
+    "type": "Artículo",
+    "title": "When and What to Ask, AskBench, Findings of ACL 2026",
+    "url": "https://aclanthology.org/2026.findings-acl.845/",
+    "note": "Separa la intención incompleta de la premisa equivocada y evalúa cuándo y qué preguntar.",
+    "limit": "Usa interlocutores simulados. Medir con operarios el costo de aclarar."
+  },
+  "dotVA": {
+    "type": "Preprint",
+    "title": "ProactiveVA, asistencia proactiva en analítica visual, 2025",
+    "url": "https://arxiv.org/abs/2507.18165",
+    "note": "Implementa percepción del contexto, decisión de intervenir y sugerencias controlables en dos sistemas de análisis.",
+    "limit": "No valida alarmas industriales ni autoriza a observar actividad fuera de Lignia."
+  },
+  "interrupt": {
+    "type": "Preprint",
+    "title": "Zhang et al., Ask Less, Ask Better, 2026",
+    "url": "https://arxiv.org/abs/2610.24411",
+    "note": "En ocho modelos y cuatro dominios de servicio se evaluó cuántas preguntas merecían la atención del usuario.",
+    "limit": "Atención al cliente con simulación y jueces de modelo. Calibrar el límite por tarea y turno."
+  },
+  "mem": {
+    "type": "Artículo",
+    "title": "LongMemEval, ICLR 2025",
+    "url": "https://arxiv.org/abs/2410.10813",
+    "note": "500 preguntas miden extracción, razonamiento temporal y entre sesiones, actualización y abstención.",
+    "limit": "Recordar una preferencia requiere saber si sigue vigente y si se puede usar."
+  },
+  "conv": {
+    "type": "Preprint",
+    "title": "When Users Don’t Ask, LOCOMO-CONV, 2026",
+    "url": "https://arxiv.org/abs/2609.03467",
+    "note": "Introduce estilos de consulta implícitos y contrafactuales para probar la recuperación de memoria en conversación.",
+    "limit": "El corpus deriva de LoCoMo y no reproduce datos industriales."
+  },
+  "tau": {
+    "type": "Preprint",
+    "title": "Yao et al., τ-bench, 2024",
+    "url": "https://arxiv.org/abs/2406.12045",
+    "note": "Evalúa el estado final de una base y la estabilidad entre ejecuciones. En retail, pass^8 quedó por debajo de 25 % para agentes estudiados.",
+    "limit": "El resultado no estima el riesgo de un acuse en Lignia. Reutilizar el método."
+  },
+  "mast": {
+    "type": "Preprint",
+    "title": "Cemri et al., Why Do Multi-Agent LLM Systems Fail?, 2025",
+    "url": "https://arxiv.org/abs/2503.13657",
+    "note": "La taxonomía MAST organiza 14 fallos de diseño, coordinación y verificación a partir de 150 trazas analizadas.",
+    "limit": "El conjunto más amplio supera 1.600 trazas en siete marcos. Distinguirlo de la muestra de análisis intensivo."
+  },
+  "scale": {
+    "type": "Preprint",
+    "title": "Towards a Science of Scaling Agent Systems, revisión de autores",
+    "url": "https://arxiv.org/abs/2512.08296",
+    "note": "En 260 configuraciones de seis tareas de referencia, la colaboración varió según el trabajo y sus dependencias.",
+    "limit": "No trasladar efectos de tareas financieras ni de planificación a una consulta de vapor."
+  },
+  "route": {
+    "type": "Preprint",
+    "title": "Ong et al., RouteLLM, 2024",
+    "url": "https://arxiv.org/abs/2406.18665",
+    "note": "Entrena un selector con preferencias para decidir entre dos modelos en función de costo y calidad.",
+    "limit": "Los modelos y la distribución cambian. Calibrar con preguntas de dominio y reservar casos no vistos."
+  },
+  "ground": {
+    "type": "Preprint",
+    "title": "Shah, Grounded Cache Routing, 2026",
+    "url": "https://arxiv.org/abs/2605.27494",
+    "note": "En dos conjuntos de RAG y 12.000 generaciones mide respuestas de caché incorrectas sobre todas las consultas cuando cambia la evidencia.",
+    "limit": "En Lignia hay campos tipados y revisiones. El trabajo inspira la métrica de error, no una tasa esperable."
+  },
+  "orca": {
+    "type": "Artículo",
+    "title": "Yu et al., Orca, OSDI 2022",
+    "url": "https://www.usenix.org/conference/osdi22/presentation/yu",
+    "note": "Planifica por iteración de generación para incorporar y retirar solicitudes mientras otras siguen en ejecución.",
+    "limit": "No resuelve por sí solo las cuotas de usuarios ni el aislamiento de datos."
+  },
+  "paged": {
+    "type": "Artículo",
+    "title": "Kwon et al., PagedAttention, SOSP 2023",
+    "url": "https://arxiv.org/abs/2309.06180",
+    "note": "Administra memoria de claves y valores por bloques. En sus cargas vLLM logró de 2 a 4 veces el rendimiento a latencia similar.",
+    "limit": "La comparación original es con FasterTransformer y Orca. Medir cada modelo y equipo actuales."
+  },
+  "sgl": {
+    "type": "Artículo",
+    "title": "Zheng et al., SGLang y RadixAttention, 2024",
+    "url": "https://arxiv.org/abs/2312.07104",
+    "note": "Organiza prefijos compartidos en un árbol para reutilizar bloques KV en programas estructurados.",
+    "limit": "Mejora potencial concentrada en prefijos repetidos. La salida nueva aún se genera."
+  },
+  "vtc": {
+    "type": "Artículo",
+    "title": "Sheng et al., Fairness in Serving Large Language Models, OSDI 2024",
+    "url": "https://www.usenix.org/conference/osdi24/presentation/sheng",
+    "note": "VTC cuenta el servicio en tokens de entrada y salida y regula el reparto entre clientes con solicitudes pendientes.",
+    "limit": "Equidad de servicio acumulado y latencia de cola por usuario son medidas distintas."
+  },
+  "sarathi": {
+    "type": "Artículo",
+    "title": "Agrawal et al., Sarathi-Serve, OSDI 2024",
+    "url": "https://www.usenix.org/conference/osdi24/presentation/agrawal",
+    "note": "Divide la lectura inicial de secuencias largas para reducir interferencia con la generación de otras.",
+    "limit": "El tamaño de fragmento requiere calibración con longitudes y GPU reales."
+  },
+  "dist": {
+    "type": "Artículo",
+    "title": "Zhong et al., DistServe, OSDI 2024",
+    "url": "https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin",
+    "note": "Separa lectura inicial y generación para maximizar solicitudes que cumplen los objetivos de latencia.",
+    "limit": "Mover el estado KV cuesta red y complica el despliegue. Requiere comprobar ese cuello de botella."
+  },
+  "lmet": {
+    "type": "Artículo",
+    "title": "Zhang et al., Simple Is Better, OSDI 2026",
+    "url": "https://www.usenix.org/conference/osdi26/presentation/zhang-dingyan",
+    "note": "LMetric combina tokens nuevos de prefill y tamaño de lote para elegir réplica con afinidad y capacidad disponible.",
+    "limit": "Estudio de chat y código con varias réplicas. En una sola réplica la selección no aporta."
+  },
+  "fair": {
+    "type": "Preprint",
+    "title": "Bali et al., Token Latency Fairness, 2026",
+    "url": "https://arxiv.org/abs/2609.18112",
+    "note": "FairInference busca acotar la demora por token en servicio compartido frente a ejecución en aislamiento.",
+    "limit": "Garantías bajo supuestos del trabajo. En Phi medir retraso por cohorte y saturación."
+  },
+  "little": {
+    "type": "Artículo",
+    "title": "Little, A Proof for the Queuing Formula, 1961",
+    "url": "https://pubsonline.informs.org/doi/10.1287/opre.9.3.383",
+    "note": "En régimen estable la concurrencia media es la tasa efectiva de llegada por el tiempo medio de permanencia.",
+    "limit": "No usar un percentil como media ni dimensionar por sí solo una ráfaga."
+  },
+  "zero": {
+    "type": "Artículo",
+    "title": "Hanley y Lippman-Hand, If Nothing Goes Wrong, Is Everything All Right?, JAMA 1983",
+    "url": "https://jhanley.biostat.mcgill.ca/c607/ch08/zero_numerator.pdf",
+    "note": "Con cero eventos en n ensayos independientes de riesgo constante, el límite unilateral exacto al 95 % es 1 − 0,05^(1/n).",
+    "limit": "Una suite adversarial o la repetición de una frase no forma una muestra independiente de producción."
+  },
+  "js": {
+    "type": "Código",
+    "title": "A2A, SDK oficial de JavaScript",
+    "url": "https://github.com/a2aproject/a2a-js",
+    "note": "El paquete @a2a-js/sdk 1.3.0 ejecutó JSON-RPC, tareas y flujo de estados en el laboratorio.",
+    "limit": "Los servidores emplearon memoria y sesiones ficticias en loopback."
+  },
+  "react": {
+    "type": "Código",
+    "title": "A2UI, renderizador para React",
+    "url": "https://github.com/a2ui-project/a2ui/blob/main/typescript/renderers/react/README.md",
+    "note": "El prototipo conecta @a2ui/react 0.17.3 con web_core 0.19.1 y componentes declarados localmente.",
+    "limit": "La compatibilidad del catálogo privado requiere pruebas propias."
+  },
+  "echarts": {
+    "type": "Código",
+    "title": "Apache ECharts",
+    "url": "https://github.com/apache/echarts",
+    "note": "El cliente usa ECharts 6.1.0 para ejecutar la gráfica con el mismo conjunto que la tabla.",
+    "limit": "La librería puede dibujar más de lo que permite el contrato."
+  },
+  "zod": {
+    "type": "Código",
+    "title": "Zod, validación de esquemas TypeScript",
+    "url": "https://github.com/colinhacks/zod",
+    "note": "El esquema comprueba estructura, tipos y restricciones antes de aplicar una vista.",
+    "limit": "Las reglas de negocio y unidades requieren verificación adicional."
+  },
+  "express": {
+    "type": "Ingeniería",
+    "title": "Google Developers, Fast, reliable A2UI with swappable inference formats",
+    "url": "https://developers.googleblog.com/fast-reliable-a2ui/",
+    "note": "A2UI Express es una representación compacta para inferencia que el SDK compila al protocolo de transporte.",
+    "limit": "El ahorro depende de instrucciones, plantilla y tokenizer. Medir el turno completo."
+  },
+  "decisions": {
+    "type": "Ingeniería",
+    "title": "Google Developers, Using decision models with A2UI",
+    "url": "https://developers.googleblog.com/using-decision-models-with-a2ui/",
+    "note": "El paquete experimental en Python resuelve decisiones tipadas por lotes y elige plantillas registradas.",
+    "limit": "Una muestra del proveedor con 30 lotes no es una medición del tiempo de Phi."
+  },
+  "json": {
+    "type": "Preprint",
+    "title": "JSONSchemaBench, 2025",
+    "url": "https://arxiv.org/abs/2501.10868",
+    "note": "Compara calidad, velocidad y cobertura de restricciones en la generación estructurada.",
+    "limit": "Respetar el esquema no prueba que la cifra represente la línea solicitada."
+  },
+  "adk": {
+    "type": "Framework",
+    "title": "Google ADK, contexto conversacional",
+    "url": "https://google.github.io/adk-docs/sessions/",
+    "note": "Distingue sesión, estado y memoria entre sesiones. Es candidato para un servicio de agentes con gestión de estado.",
+    "limit": "Evaluar el almacén y los límites de aislamiento sin duplicar el hilo canónico."
+  },
+  "graph": {
+    "type": "Framework",
+    "title": "LangGraph JS, interrupciones con estado persistente",
+    "url": "https://docs.langchain.com/oss/javascript/langgraph/interrupts",
+    "note": "interrupt y Command permiten pausar y reanudar un grafo mediante un identificador de hilo.",
+    "limit": "Un nodo puede ejecutarse nuevamente. Escribir solo en pasos idempotentes."
+  },
+  "mcpjs": {
+    "type": "Código",
+    "title": "MCP, SDK TypeScript",
+    "url": "https://github.com/modelcontextprotocol/typescript-sdk",
+    "note": "Permite exponer una consulta tipada cuando el producto ya tiene una API y no requiere un agente autónomo.",
+    "limit": "Verificar versión del protocolo y permisos en cada operación."
+  },
+  "llmroute": {
+    "type": "Código",
+    "title": "LMSYS, RouteLLM",
+    "url": "https://github.com/lm-sys/RouteLLM",
+    "note": "Ofrece implementaciones y evaluación de selectores de modelo.",
+    "limit": "Conviene comparar primero con una regla simple y mantener una política de salida independiente."
+  },
+  "harness": {
+    "type": "Ingeniería",
+    "title": "Anthropic, Building effective agents",
+    "url": "https://www.anthropic.com/engineering/building-effective-agents",
+    "note": "Diferencia flujos predefinidos y decisiones dinámicas. Es útil para separar las vistas directas de la composición.",
+    "limit": "Guía de ingeniería de un proveedor. No constituye un ensayo comparativo de Phi."
+  },
+  "context": {
+    "type": "Ingeniería",
+    "title": "Anthropic, Effective context engineering for AI agents",
+    "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+    "note": "Reducir el contexto activo y recuperar datos pertinentes cuando se necesitan.",
+    "limit": "La compactación puede borrar condiciones importantes. Conservar hechos y referencias por separado."
+  },
+  "eval": {
+    "type": "Ingeniería",
+    "title": "Anthropic, Demystifying evals for AI agents",
+    "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+    "note": "Distingue tareas, repeticiones y evaluadores. Combinar controles deterministas y revisión de dominio.",
+    "limit": "Una evaluación automatizada de estilo puede premiar explicaciones incorrectas."
+  },
+  "skillstd": {
+    "type": "Estándar",
+    "title": "Agent Skills, especificación",
+    "url": "https://agentskills.io/specification",
+    "note": "Describe un formato distribuible con metadatos e instrucciones y recursos opcionales.",
+    "limit": "No equivale al contrato declarativo lignia.skill/1. Mantener código y permisos fuera del paquete de usuario."
+  },
+  "workerjs": {
+    "type": "Referencia",
+    "title": "MDN, Using Web Workers",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers",
+    "note": "Un Worker desplaza cómputo fuera del hilo de interfaz y recibe mensajes.",
+    "limit": "No es una frontera suficiente para ejecutar código arbitrario ni para conservar secretos."
+  },
+  "transformers": {
+    "type": "Framework",
+    "title": "Hugging Face, Transformers.js",
+    "url": "https://huggingface.co/docs/transformers.js/en/index",
+    "note": "Usa WASM por defecto en el navegador y permite WebGPU según dispositivo y modelo.",
+    "limit": "Probar descarga, primera ejecución, memoria y modo sin modelo."
+  },
+  "onnx": {
+    "type": "Framework",
+    "title": "ONNX Runtime Web",
+    "url": "https://onnxruntime.ai/docs/tutorials/web/",
+    "note": "Ejecuta modelos ONNX en el navegador y permite elegir varios motores.",
+    "limit": "Los dispositivos no soportan los mismos operadores ni aceleración."
+  },
+  "vllm": {
+    "type": "Framework",
+    "title": "vLLM, servidor de inferencia",
+    "url": "https://github.com/vllm-project/vllm",
+    "note": "Candidato para lotes continuos, caché de prefijos y ejecución de un modelo bajo control del equipo.",
+    "limit": "El piloto necesita presupuesto de GPU, guardias y pruebas de calidad en español."
+  },
+  "sglcode": {
+    "type": "Framework",
+    "title": "SGLang, motor de inferencia",
+    "url": "https://github.com/sgl-project/sglang",
+    "note": "Alternativa para cargas con árboles de prefijos y generación estructurada.",
+    "limit": "Comparar con el mismo modelo, mezcla, precisión y hardware."
+  },
+  "kv": {
+    "type": "Referencia",
+    "title": "vLLM, Automatic Prefix Caching",
+    "url": "https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/",
+    "note": "Reutiliza el cálculo de entrada para solicitudes con un prefijo común.",
+    "limit": "No acelera por sí solo la generación de tokens de salida."
+  },
+  "isolate": {
+    "type": "Referencia",
+    "title": "vLLM, Security, multi-tenant deployments",
+    "url": "https://docs.vllm.ai/en/stable/usage/security/",
+    "note": "Un proceso compartido mantiene planificador y cachés comunes. El servidor debe delimitar las claves de caché.",
+    "limit": "Si el riesgo exige aislamiento fuerte, separar procesos, dispositivos y despliegues por dominio de confianza."
+  },
+  "bench": {
+    "type": "Referencia",
+    "title": "vLLM, bench serve",
+    "url": "https://docs.vllm.ai/en/stable/cli/bench/serve/",
+    "note": "Expone pruebas con tasas de llegada y métricas de primer token, tiempo por token y solicitudes dentro del objetivo.",
+    "limit": "El banco de GPU queda por ejecutar con infraestructura aprobada."
+  },
+  "qwen": {
+    "type": "Modelo",
+    "title": "Qwen3-8B, configuración del modelo",
+    "url": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json",
+    "note": "La configuración declara 36 capas, ocho cabezas KV y 128 dimensiones por cabeza.",
+    "limit": "El cálculo de VRAM presupone KV a dos bytes por elemento sin particionado ni reutilización."
+  },
+  "card": {
+    "type": "Modelo",
+    "title": "Qwen3-8B, ficha y métodos de servicio",
+    "url": "https://huggingface.co/Qwen/Qwen3-8B",
+    "note": "Candidato reproducible para medir un modelo interno con vLLM o SGLang.",
+    "limit": "No se ha homologado para español de planta ni se han ejecutado pruebas en GPU."
+  },
+  "gpuprice": {
+    "type": "Tarifa",
+    "title": "Lambda, precio de una GPU A100 PCIe de 40 GB",
+    "url": "https://lambda.com/pricing",
+    "note": "La tabla de una sola GPU indica US$1,99 por hora, sin impuestos.",
+    "limit": "Referencia pública de alquiler. La infraestructura interna, disponibilidad y alta disponibilidad tienen otros costos."
+  },
+  "price": {
+    "type": "Tarifa",
+    "title": "OpenAI, GPT-6 Luna, API de texto",
+    "url": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+    "note": "Por millón de tokens, US$0,10 de entrada normal, 0,01 de entrada reutilizada, 0,125 de escritura por 30 minutos y 0,50 de salida.",
+    "limit": "Tarifas de lista consultadas el 28 dic 2026. Sin herramientas, voz, residencia especial ni impuestos."
+  },
+  "pp": {
+    "type": "Referencia",
+    "title": "OpenAI, Prompt caching",
+    "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+    "note": "Lecturas, escrituras y entrada normal se facturan por tramos excluyentes. Verificar tokens reales en usage.",
+    "limit": "El prefijo debe ser elegible e idéntico. Una lectura facturada no garantiza mejora de latencia."
+  },
+  "retire": {
+    "type": "Referencia",
+    "title": "OpenAI, Deprecations",
+    "url": "https://developers.openai.com/api/docs/deprecations",
+    "note": "El retiro publicado para gpt-4.1-mini es el 14 ene 2027. La recomendación listada es gpt-6-luna.",
+    "limit": "Revisar la integración de Responses y la calidad del modelo antes de cambiarlo."
+  },
+  "storage": {
+    "type": "Referencia",
+    "title": "OpenAI, controles de datos de la API",
+    "url": "https://developers.openai.com/api/docs/guides/your-data",
+    "note": "La retención y las opciones dependen de servicio, endpoint y condiciones de la organización.",
+    "limit": "Validar tratamiento, residencia y retención con W4 antes de permitir la salida de datos."
+  },
+  "rls": {
+    "type": "Referencia",
+    "title": "PostgreSQL, Row Security Policies",
+    "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html",
+    "note": "Las políticas por fila restringen acceso por usuario y organización.",
+    "limit": "Superusuarios, BYPASSRLS y propietarios pueden eludir políticas. Probar con el rol real de aplicación."
+  },
+  "fire": {
+    "type": "Referencia",
+    "title": "Firebase, reglas de seguridad de Cloud Firestore",
+    "url": "https://firebase.google.com/docs/firestore/security/get-started",
+    "note": "El SDK de servidor usa IAM y omite reglas de seguridad del cliente.",
+    "limit": "Para historia centralizada, la API debe comprobar pertenencia y acceso además de IAM."
+  },
+  "redis": {
+    "type": "Referencia",
+    "title": "Redis, cache-aside",
+    "url": "https://redis.io/docs/latest/develop/use-cases/cache-aside/",
+    "note": "Leer bajo demanda, guardar tras el fallo de caché y acotar la vigencia.",
+    "limit": "El TTL limita la antigüedad, pero no reemplaza la invalidación por cambio de permisos."
+  },
+  "flight": {
+    "type": "Código",
+    "title": "Go x/sync/singleflight, supresión de llamadas duplicadas",
+    "url": "https://pkg.go.dev/golang.org/x/sync/singleflight",
+    "note": "Una llamada por clave puede atender solicitudes iguales en vuelo. El laboratorio implementa ese patrón en Node.",
+    "limit": "La agrupación en memoria es local al proceso. Limitar esperas y no compartir contenido privado."
+  },
+  "aws": {
+    "type": "Ingeniería",
+    "title": "AWS Builders’ Library, Making retries safe with idempotent APIs",
+    "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+    "note": "Un identificador de intención permite distinguir reintentos de operaciones realmente nuevas.",
+    "limit": "Debe rechazarse otra carga con la misma clave. El receptor debe aplicar la unicidad."
+  },
+  "outbox": {
+    "type": "Ingeniería",
+    "title": "AWS, patrón transactional outbox",
+    "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+    "note": "Agrupa el cambio local y el registro del evento en una transacción.",
+    "limit": "Un emisor puede entregar más de una vez. El consumidor necesita deduplicación y conciliación."
+  },
+  "trace": {
+    "type": "Referencia",
+    "title": "OpenTelemetry, propagación de contexto",
+    "url": "https://opentelemetry.io/docs/concepts/context-propagation/",
+    "note": "Permite unir trazas entre servicios propagando el contexto autorizado.",
+    "limit": "Evitar contenido de conversación y credenciales en baggage y etiquetas."
+  },
+  "genobs": {
+    "type": "Ingeniería",
+    "title": "OpenTelemetry, Inside the LLM Call, 2026",
+    "url": "https://opentelemetry.io/blog/2026/genai-observability/",
+    "note": "Permite atribuir uso y latencia a las operaciones de inferencia.",
+    "limit": "Revisar las convenciones y deshabilitar la captura de texto sensible."
+  },
+  "k6": {
+    "type": "Referencia",
+    "title": "Grafana k6, modelos de carga abiertos y cerrados",
+    "url": "https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/open-vs-closed/",
+    "note": "La tasa de llegada abierta evita reducir la demanda ofrecida cuando el servicio se ralentiza.",
+    "limit": "Las ráfagas cerradas del laboratorio no estiman capacidad sostenida."
+  },
+  "historyapi": {
+    "type": "Referencia",
+    "title": "MDN, Working with the History API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/History_API/Working_with_the_History_API",
+    "note": "pushState y popstate permiten restaurar la vista al navegar.",
+    "limit": "Mantener el hilo y las propuestas fuera del estado de URL."
+  },
+  "sse": {
+    "type": "Referencia",
+    "title": "MDN, Using server-sent events",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+    "note": "SSE permite publicar estados del servidor en una conexión HTTP.",
+    "limit": "La suscripción, su recuperación y el permiso por evento siguen siendo responsabilidad de la aplicación."
+  }
+}

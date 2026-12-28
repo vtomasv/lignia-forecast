@@ -1,3 +1,4 @@
+import { PrivateQueue } from './AlertReview';
 import {
   ArrowUpRight,
   ArrowRight,
@@ -314,7 +315,12 @@ export function ModelRail({
   open,
   decision,
   alert,
-}: Pick<DashboardProps, 'app' | 'source' | 'decision'> & { open: () => void; alert: () => void }) {
+  inbox,
+}: Pick<DashboardProps, 'app' | 'source' | 'decision'> & {
+  open: () => void;
+  alert: () => void;
+  inbox: () => void;
+}) {
   const { state: s, profile, catalog } = app;
   const wall = profile.role === 'display';
   const d = dataset(s, catalog);
@@ -345,6 +351,7 @@ export function ModelRail({
         : 'Escenario de aprendizaje con datos sintéticos de la línea 2.';
   return (
     <aside className="model-rail" aria-label="Contexto y modelo">
+      {!wall && <PrivateQueue app={app} open={inbox} />}
       {!wall && !app.access.skillDemo && <Pocket app={app} open={open} />}
       {wall && !app.access.skillDemo && (
         <section className="wall-qr">
@@ -451,6 +458,13 @@ export function ModelRail({
         <section className="source-limit">
           <h3 className="label">Alcance del estudio</h3>
           <p>{d.limit}</p>
+          {!wall && s.view === 'consumo' && (
+            <p>
+              {s.start === 0 && s.end === 5
+                ? 'La variación semestral usa los valores sin redondear del estudio. El total de planta se pondera por volumen de chapa.'
+                : 'Los valores mensuales están redondeados. El estudio solo publica el acumulado del semestre completo.'}
+            </p>
+          )}
           {!wall && <small>{d.locator}</small>}
         </section>
       )}

@@ -1,4 +1,15 @@
-import { ArrowRight, ArrowUpRight, FileText, Lightbulb, Plus, ClipboardCheck } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ArrowRight,
+  ArrowUpRight,
+  FileText,
+  Lightbulb,
+  Plus,
+  ClipboardCheck,
+} from 'lucide-react';
 import type { AppSession } from '../useLignia';
 import { exact, forecastQuantile, num, prediction, series as historyFor } from '../data';
 import type { CanvasState, Dataset, Line, Row, Widget } from '../types';
@@ -197,20 +208,59 @@ function Bars({ rows, d, wall, app }: { rows: Row[]; d: Dataset; wall: boolean; 
   );
 }
 
-function DataTable({ rows, state, d }: { rows: Row[]; state: CanvasState; d: Dataset }) {
+function DataTable({ rows, state, d, wall }: { rows: Row[]; state: CanvasState; d: Dataset; wall: boolean }) {
   const steam = state.view === 'consumo';
+  const [sort, setSort] = useState<{ field: Line | 'month'; descending: boolean }>({
+    field: 'month',
+    descending: false,
+  });
+  const ordered =
+    steam && !wall
+      ? [...rows].sort((a, b) => {
+          const order =
+            sort.field === 'month' ? a.month!.localeCompare(b.month!) : a[sort.field]! - b[sort.field]!;
+          return sort.descending ? -order : order;
+        })
+      : rows;
+  function column(field: Line | 'month') {
+    const label = field === 'month' ? 'Mes' : lines[field];
+    const active = sort.field === field;
+    const Icon = !active ? ArrowUpDown : sort.descending ? ArrowDown : ArrowUp;
+    if (wall || rows.length < 2)
+      return (
+        <th key={field} scope="col">
+          {label}
+        </th>
+      );
+    return (
+      <th
+        key={field}
+        scope="col"
+        aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined}
+      >
+        <button
+          className="column-order"
+          aria-label={'Ordenar por ' + label}
+          onClick={() => setSort({ field, descending: active && !sort.descending })}
+        >
+          {label}
+          <Icon size={13} aria-hidden="true" />
+        </button>
+      </th>
+    );
+  }
   return (
     <div className="table-scroll">
-      <table>
+      <table aria-label={steam ? 'Vapor en kg/m³ de chapa · ' + period(state) + ' · Tabla 3.27' : d.title}>
         <thead>
           <tr>
-            <th>{steam ? 'Mes' : 'Indicador'}</th>
+            {steam ? column('month') : <th scope="col">Indicador</th>}
             {steam ? (
-              state.lines.map((k) => <th key={k}>{lines[k]}</th>)
+              state.lines.map(column)
             ) : (
               <>
                 <th>{d.id === 'trampas' ? 'Deficientes' : d.unit}</th>
-                {rows[0]?.registered && (
+                {rows[0]?.registered !== undefined && (
                   <>
                     <th>Registradas</th>
                     <th>% deficientes</th>
@@ -227,18 +277,18 @@ function DataTable({ rows, state, d }: { rows: Row[]; state: CanvasState; d: Dat
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.label}>
-              <th>{r.label}</th>
+          {ordered.map((r) => (
+            <tr key={r.label} className={r === rows.at(-1) ? 'latest-row' : ''}>
+              <th scope="row">{r.label}</th>
               {steam ? (
                 state.lines.map((k) => <td key={k}>{num(r[k]!, 0)}</td>)
               ) : (
                 <>
                   <td>{valueString(r.value)}</td>
-                  {r.registered && (
+                  {r.registered !== undefined && (
                     <>
                       <td>{r.registered}</td>
-                      <td>{num((r.value / r.registered) * 100)} %</td>
+                      <td>{r.registered ? num((r.value / r.registered) * 100) + ' %' : 'Sin dato'}</td>
                     </>
                   )}
                   {r.sdUnit && (
@@ -471,7 +521,13 @@ export function Steam({ app, ask, share, source, decision }: DashboardProps) {
           </div>
         )}
         {state.table ? (
-          <DataTable rows={rows} state={state} d={d} />
+          <DataTable
+            key={[state.view, state.lines.join(), state.start, state.end].join('/')}
+            rows={rows}
+            state={state}
+            d={d}
+            wall={wall}
+          />
         ) : steam ? (
           <Timeline rows={rows} app={app} ask={ask} />
         ) : (

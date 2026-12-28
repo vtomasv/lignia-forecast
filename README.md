@@ -2,6 +2,8 @@
 
 Dashboard de planta para el taller de CMPC. Una pantalla muestra la operación compartida. Cada visitante escanea el QR, elige un rol y abre **Dot** para pedir un análisis, explorar en privado, usar la voz, registrar decisiones o crear avisos. Con las [skills de Dot](docs/SKILLS.md) puede describir por voz cómo quiere leer una señal y qué puntos destacar en su navegador.
 
+**Para mostrar las siete decisiones**, abre [Canvas de CMPC](http://localhost:4173/canvas) y elige **Guía**. Incluye perfiles de prueba, Plywood, S31, inspector de A2UI y A2A, ensayos de errores, mediciones, calculadora y acta en CSV. Consulta el [guion y los límites de la demostración](docs/CANVAS.md).
+
 ![Canvas de Lignia con S31, Dot y la ficha del pronóstico](docs/screenshots/17-panel-skills.png)
 
 **Una instancia nueva abre Forecast con el sensor S31.** La pantalla recupera la última selección de la planta al reiniciar. El botón **Plywood** conduce a los datos de CMPC y **Forecast** permite volver al simulador. En el menú de tres puntos están las nueve vistas.
@@ -10,7 +12,7 @@ Para explorar los ejemplos por separado, abre [el pronóstico original](http://l
 
 **Alcance de los datos.** S31 es una simulación del taller. Plywood utiliza registros publicados de enero a junio de 2026. La proyección adicional se identifica como escenario ilustrativo. La aplicación carece de telemetría en vivo, conexión a SCADA y ejecución de maniobras. «En línea» indica conexión con el servidor de la sesión.
 
-[Guion de demostración](docs/DEMO.md) · [API para otra IA](docs/API.md) · [Taller y laboratorio](docs/TALLER-CMPC.md) · [Diseño del canvas](docs/DESIGN.md) · [Dot móvil](docs/screenshots/18-operario.png) · [Gobierno](docs/screenshots/21-gobierno.png) · [Muro 1080p](docs/screenshots/14-muro-1080.png)
+[Mejoras W1 y ejemplos](docs/W1.md) · [Guion de demostración](docs/DEMO.md) · [API para otra IA](docs/API.md) · [Taller y laboratorio](docs/TALLER-CMPC.md) · [Diseño del canvas](docs/DESIGN.md) · [Dot móvil](docs/screenshots/18-operario.png) · [Gobierno](docs/screenshots/21-gobierno.png) · [Muro 1080p](docs/screenshots/14-muro-1080.png)
 
 ## Inicio
 
@@ -93,7 +95,7 @@ En **Fuentes** se pueden buscar los 17 trabajos distintos de los 18 PDF de la ca
 
 ## Configuración y privacidad
 
-La aplicación sirve un único panel por instancia. React y TypeScript dibujan las vistas, Socket.IO sincroniza las sesiones y Node con SQLite guarda el estado local en `.lignia/plant.sqlite`. Los usuarios se vinculan mediante identificadores aleatorios de navegador por nombre y rol. Usa dispositivos de confianza. Los mensajes del chat permanecen en la pestaña. Las alertas generales simuladas, la actividad y los permisos temporales están en memoria. Las vistas, decisiones, mensajes privados, tareas y reglas sobreviven al reinicio. **Restablecer pantalla** conserva estos registros.
+La aplicación sirve un único panel por instancia. React y TypeScript dibujan las vistas, Socket.IO sincroniza las sesiones y Node con SQLite guarda el estado local en `.lignia/plant.sqlite`. Los usuarios se vinculan mediante identificadores aleatorios de navegador por nombre y rol. Usa dispositivos de confianza. El historial de Dot conserva hasta 30 mensajes por perfil y pestaña en `sessionStorage`. En **Opciones de Dot → Borrar conversación** puedes quitar el hilo y solicitar el borrado de sus valoraciones. SQLite conserva los metadatos de las últimas 100 respuestas por perfil, con su valoración si la hay, sin copiar el texto del chat en ese registro. Las alertas generales simuladas, la actividad y los permisos temporales están en memoria. Las vistas, decisiones, mensajes privados, tareas, acuses de revisión y reglas sobreviven al reinicio. **Restablecer pantalla** conserva estos registros.
 
 | Variable | Comportamiento |
 | --- | --- |
@@ -119,6 +121,7 @@ El uso de OpenAI consume la cuenta configurada. En **Opciones de Dot** puedes de
 | `npm run dev` | Vite en 5173 y API en 4173. El QR detecta el puerto del navegador de desarrollo y respeta un `PUBLIC_URL` explícito. Si 4173 está ocupado, usa por ejemplo `PORT=4175 npm run dev`. |
 | `npm run build` / `npm run serve` | Compilar, o servir la compilación existente. |
 | `npm test` | Datos, reglas, memoria, contratos OpenAPI validados con Ajv, aislamiento, sesiones y taller. Los tests de IA usan un doble local. |
+| `npm run test:w1` | Tras compilar, prueba Dot, enlaces privados, historial, respuestas tardías, valoraciones y confirmación de alertas en escritorio y móvil. Consulta la [guía W1](docs/W1.md) para repetir los 15 criterios y las 12 variantes. |
 | `npm run test:e2e` | Tras compilar, abre Chromium con sesiones aisladas. Decodifica los QR, comprueba perfiles, voz sintética, delegación, avisos y revisión humana. Usa `CHROME_BIN` si corresponde. |
 | `npm run test:skills` | Comprueba la publicación, la adopción, la revocación y el permiso de marcas por rol en cinco sesiones. |
 | `npm run test:skills:mobile` | Recorre el QR real de la aplicación, la voz con un doble de OpenAI, la aprobación móvil y el mando temporal sobre una base en memoria. |

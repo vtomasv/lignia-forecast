@@ -218,7 +218,19 @@
 .table-scroll th:first-child {
   text-align: left;
 }
-.table-scroll tbody tr:last-child {
+.table-scroll .column-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: var(--green);
+  padding: 8px 0;
+  margin-block: -8px;
+}
+.table-scroll th[aria-sort] .column-order {
+  font-weight: 740;
+}
+.table-scroll .latest-row {
   font-weight: 710;
 }
 .bars {

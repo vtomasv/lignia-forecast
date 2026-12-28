@@ -1,3 +1,6 @@
+import { setTimeout as pause } from 'node:timers/promises';
+import { createCanvasRuntime, createAdmission } from './canvas-runtime.mjs';
+import { canAcknowledge } from '../src/dashboardLinks.ts';
 import { randomBytes, randomInt } from 'node:crypto';
 import express from 'express';
 import { same, hash } from './api.mjs';
@@ -7,8 +10,23 @@ import { catalog } from './catalog.mjs';
 import { proposeSkill } from './skill-draft.mjs';
 import { isSkillRequest } from '../src/skills.ts';
 import { roles } from '../src/plant.ts';
+import { resolveLink } from '../src/dashboardLinks.ts';
+import { studioState } from '../src/workshop/contract.ts';
+import { matchesTurn, productFor } from '../src/canvasContract.ts';
 
-export function installSessions({ app, io, config, store, sessions, getSnapshot, getBoard, record }) {
+export function installSessions({
+  app,
+  io,
+  config,
+  store,
+  sessions,
+  getSnapshot,
+  getBoard,
+  record,
+  localModel,
+}) {
+  const room = createCanvasRuntime();
+  const admit = createAdmission();
   const identities = new Map(),
     limits = new Map(),
     pairs = new Map();
@@ -64,6 +82,7 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
   app.get('/api/access', (req, res) =>
     res.set('Cache-Control', 'no-store').json({
       localAdmin: localAdmin(req),
+      localModel: localModel(),
       managerPin: !!config.managerPin,
       online: !!config.key,
       ...(config.skillDemo === true && { skillDemo: true }),
@@ -104,6 +123,18 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
     io.to(id).emit('control:status', until);
     io.emit('session:clients', [...sessions.values()]);
   }
+  const trainingEvents = new Set([
+    'view:resolve',
+    'canvas:incident',
+    'canvas:read',
+    'alert:prepare',
+    'alert:status',
+    'alert:ack',
+    'dot:rate',
+    'dot:clear',
+    'dot:cancel',
+    'dot:ask',
+  ]);
   function attach(socket) {
     const fallbackBrowser = random();
     const ip = socket.handshake.address;
@@ -114,6 +145,8 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
           check(payload && typeof payload === 'object' && !Array.isArray(payload));
           const identity = identities.get(socket.id);
           if (!join) check(identity, 'Elige un perfil personal para continuar.');
+          if (!join && identity?.canvas)
+            check(trainingEvents.has(event), 'Ese comando no pertenece al Canvas de demostración.');
           const value = await handler(payload, identity, sessions.get(socket.id));
           ack({ ok: true, ...value });
         } catch (error) {
@@ -124,6 +157,12 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       'session:join',
       (data) => {
         const { role, pin } = data;
+        const training = data.canvas === true;
+        if (training)
+          check(
+            ['operator', 'viewer', 'manager', 'display'].includes(role) && !data.pair,
+            'Elige un perfil de la demostración.',
+          );
         check(typeof role === 'string' && Object.hasOwn(roles, role), 'Elige un perfil válido.');
         if ((role === 'admin' && !localAdmin(socket.request)) || (role === 'manager' && config.managerPin)) {
           check(allowance('pin:' + ip, 8), 'Espera un minuto antes de volver a intentar.');
@@ -160,20 +199,42 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
             pairs.delete(data.pair);
           }
           if (typeof token !== 'string' || !/^([a-f0-9]{64})$/.test(token)) token = random();
-          identity = { owner: hash(role + ':' + token).toString('hex'), token, role, voice: random() };
+          identity = {
+            owner: hash((training ? 'canvas:' : '') + role + ':' + token).toString('hex'),
+            token,
+            role,
+            voice: random(),
+            canvas: training,
+          };
           identity.browser =
             typeof data.browser === 'string' && /^[a-f0-9]{32}$/.test(data.browser)
               ? data.browser
               : fallbackBrowser;
         }
+        identities.get(socket.id)?.activeTurn?.controller.abort();
         identities.delete(socket.id);
         if (identity) identities.set(socket.id, identity);
         sessions.set(socket.id, session);
+        const threadScope = identity
+          ? hash('dot-thread:' + identity.owner)
+              .toString('hex')
+              .slice(0, 32)
+          : undefined;
+        const destination = data.search
+          ? resolveLink(data.search, role, config.skillDemo === true)
+          : undefined;
+        const previous =
+          destination?.code === 'INVALID_LINK' && threadScope && data.previous?.scope === threadScope
+            ? resolveLink(data.previous.search, role)
+            : undefined;
         socket.emit('session:init', {
           ...getSnapshot(),
           catalog,
           device: identity?.token,
           voice: identity?.voice,
+          threadScope,
+          destination,
+          previous,
           personal: identity ? personal(identity) : undefined,
           online: Boolean(config.key),
         });
@@ -182,6 +243,126 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       },
       true,
     );
+    on('view:resolve', (data, info) => ({ destination: resolveLink(data.search, info.role) }));
+    const currentAlert = (id, info) => {
+      if (!info.canvas) return getSnapshot().alerts.find((item) => item.id === id);
+      const event = room.occurrence(info);
+      return id === event.id ? event : undefined;
+    };
+    // Practice incidents are scoped to one profile and are never emitted to the wall.
+    on('canvas:incident', (data, info) => {
+      check(info.canvas && canAcknowledge(info.role) && allowance('practice:' + info.owner, 80));
+      const event = room.occurrence(info, data.renew === true);
+      delete info.card;
+      if (data.renew === true) delete info.review;
+      const receipt = store.ledger.status(info, event.id);
+      return {
+        incident: {
+          alertId: event.id,
+          observed: event.createdAt,
+          ...(receipt ? { receiptId: receipt.id } : {}),
+        },
+        receipt: receipt ?? null,
+      };
+    });
+    on('canvas:read', async (data, info) => {
+      check(
+        info.canvas && data.context && allowance('render:' + info.owner, 180),
+        'Espera un momento y vuelve a leer.',
+      );
+      const version = getBoard().version;
+      check(data.context.boardVersion === version, 'Cambió el tablero. Vuelve a leer.');
+      if (
+        data.state?.view !== 'forecast' ||
+        info.review?.context !== data.context.contextId ||
+        info.review?.revision !== data.context.revision
+      )
+        delete info.card;
+      const turn = Symbol();
+      info.readTurn = turn;
+      delete info.review;
+      const occurrence =
+        data.state?.view === 'forecast' && canAcknowledge(info.role) ? room.occurrence(info) : null;
+      const authorized = () =>
+        identities.get(socket.id) === info &&
+        info.readTurn === turn &&
+        getBoard().version === version &&
+        (!occurrence || room.occurrence(info) === occurrence);
+      let incident;
+      if (occurrence) {
+        const receipt = store.ledger.status(info, occurrence.id);
+        incident = {
+          alertId: occurrence.id,
+          observed: occurrence.createdAt,
+          ...(receipt
+            ? { receiptId: receipt.id }
+            : info.card?.alertId === occurrence.id
+              ? { proposal: info.card }
+              : {}),
+        };
+      }
+      const frame = await room.render(info, data, authorized, incident);
+      check(authorized(), 'Cambió el turno. Repite la lectura.');
+      if (incident && !incident.receiptId && frame.ids.length) {
+        info.review = {
+          id: incident.alertId,
+          context: data.context.contextId,
+          revision: data.context.revision,
+          version,
+        };
+      } else delete info.card;
+      return { frame };
+    });
+    on('alert:prepare', (data, info) => {
+      check(allowance('review:' + info.owner, 30), 'Espera un minuto antes de abrir otra revisión.');
+      if (info.canvas)
+        check(
+          info.review?.id === data.id && info.review.version === getBoard().version,
+          'Abre una lectura vigente de S31 con componentes de acción.',
+        );
+      const when = Date.now() - (info.canvas && data.exercise === 'expired' ? 120001 : 0);
+      const value = store.ledger.prepare(info, currentAlert(data.id, info), getBoard().version, when);
+      if (info.canvas) info.card = value.proposal;
+      return value;
+    });
+    on('alert:status', (data, info) => ({ receipt: store.ledger.status(info, data.id) ?? null }));
+    on('alert:ack', (data, info) => {
+      if (info.canvas)
+        check(
+          (info.card?.id === data.proposalId && info.review?.id === data.id) ||
+            store.ledger.status(info, data.id),
+          'La propuesta cambió. Vuelve a revisar la alerta.',
+        );
+      let result;
+      try {
+        result = store.ledger.decide(info, data, currentAlert(data.id, info), getBoard().version);
+      } finally {
+        if (info.canvas && info.card?.id === data.proposalId) delete info.card;
+      }
+      if (result.created) {
+        // Activity contains no profile identifier or private receipt.
+        if (!info.canvas)
+          record('acknowledgement', 'Se revisó la alerta simulada de ' + result.receipt.sensor + '.');
+        update(info.owner);
+      }
+      return result;
+    });
+    on('dot:rate', (data, info) => store.ledger.rate(info.owner, data));
+    on('dot:clear', (data, info) => {
+      if (info.activeTurn?.thread === data.contextId) info.activeTurn.controller.abort();
+      const result = store.ledger.clear(info.owner, data.contextId);
+      room.forget(info.owner, data.contextId);
+      if (info.canvas) {
+        delete info.review;
+        delete info.card;
+        delete info.readTurn;
+      }
+      return result;
+    });
+    on('dot:cancel', (data, info) => {
+      const active = info.activeTurn;
+      if (active && data.turnId === active.id) active.controller.abort();
+    });
     on('skill:act', (data, info) => {
       check(allowance('skills:' + ip, 80), 'Espera un minuto antes de editar más versiones.');
       const result = store.skills.act(info, data);
@@ -223,6 +404,7 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       return { code: adminPin };
     });
     on('profile:pair', (_, identity) => {
+      check(!identity.canvas, 'Los perfiles de demostración son privados de la pestaña.');
       let code;
       do {
         code = String(randomInt(10000000, 100000000));
@@ -236,18 +418,72 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
         typeof data.text === 'string' && !isSkillRequest(data.text),
         'Abre Crear skill en Dot para revisar una propuesta privada.',
       );
-      check(allowance('chat:' + ip, 24), 'Demasiadas consultas. Espera un minuto.');
+      if (info.canvas)
+        check(data.context && data.privateView === true, 'El Canvas requiere un contexto privado.');
+      check(
+        allowance('chat:' + (info.canvas ? info.owner : ip), info.canvas ? 80 : 24),
+        'Demasiadas consultas. Espera un minuto.',
+      );
       if (!data.local && config.key)
         check(allowance('global-ai', 60), 'Se alcanzó el límite de consultas por minuto.');
       const state = canvas(data.state);
-      const reply = await askDot(
-        config,
-        { ...session, shared: info.controlUntil > Date.now() },
-        { ...data, state },
-        store.decisions(info.owner, info.role),
-      );
-      check(identities.get(socket.id) === info, 'Cambiaste de perfil. Repite la consulta.');
-      return { reply };
+      if (info.canvas) studioState(state);
+      const { context } = data;
+      const shared = (info.role === 'admin' && !data.privateView) || info.controlUntil > Date.now();
+      if (context !== undefined) {
+        check(matchesTurn(context, state, catalog), 'El contexto de la consulta no coincide con la vista.');
+        check(
+          (!shared && !info.canvas) || getBoard().version === context.boardVersion,
+          'La pantalla cambió. Repite la consulta.',
+        );
+      }
+      info.activeTurn?.controller.abort();
+      const turn = { id: context?.turnId, thread: context?.contextId, controller: new AbortController() };
+      info.activeTurn = turn;
+      try {
+        const signal = AbortSignal.any([turn.controller.signal, AbortSignal.timeout(23500)]);
+        const ask = (queueMs = 0) => {
+          check(
+            identities.get(socket.id) === info && info.activeTurn === turn && !signal.aborted,
+            'Consulta cancelada.',
+          );
+          if (shared)
+            check(
+              (info.role === 'admin' || info.controlUntil > Date.now()) &&
+                (!context || context.boardVersion === getBoard().version),
+              'Cambió el permiso o la pantalla.',
+            );
+          return askDot(
+            config,
+            { ...session, shared, canvas: info.canvas },
+            { ...data, state, signal },
+            store.decisions(info.owner, info.role),
+          ).then((reply) => (info.canvas ? { ...reply, queueMs } : reply));
+        };
+        if (info.canvas && data.exercise === 'late') await pause(1550, undefined, { signal });
+        if (info.canvas && data.exercise === 'down')
+          throw new InputError(
+            'El producto de prueba no respondió. Se mantiene la última lectura verificada.',
+          );
+        const reply = !data.local && config.key ? await admit(info.owner, signal, ask) : await ask();
+        check(identities.get(socket.id) === info, 'Cambiaste de perfil. Repite la consulta.');
+        check(info.activeTurn === turn && !turn.controller.signal.aborted, 'Consulta cancelada.');
+        if (context) {
+          check(!signal.aborted, 'Se agotó la espera. Repite tu consulta.');
+          const sameScope =
+            shared === ((info.role === 'admin' && !data.privateView) || info.controlUntil > Date.now());
+          check(
+            sameScope && ((!shared && !info.canvas) || getBoard().version === context.boardVersion),
+            'La pantalla o el permiso cambió. Repite la consulta.',
+          );
+          const version = productFor(reply.selection?.view ?? state.view)?.version ?? 'workshop-v1';
+          reply.responseId = store.ledger.response(info.owner, context, version, reply.engine);
+          reply.context = context;
+        }
+        return { reply };
+      } finally {
+        if (info.activeTurn === turn) delete info.activeTurn;
+      }
     });
     on('view:save', (data, { owner }) => {
       store.saveView(owner, data);
@@ -301,7 +537,7 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       update(owner);
     });
     on('control:request', (_, info, session) => {
-      check(['manager', 'operator'].includes(info.role) && allowance('request:' + ip, 5));
+      check(!info.canvas && ['manager', 'operator'].includes(info.role) && allowance('request:' + ip, 5));
       const admins = [...sessions.values()].filter((s) => s.role === 'admin');
       check(admins.length, 'No hay administradores conectados.');
       for (const admin of admins) io.to(admin.id).emit('control:request', session);
@@ -338,7 +574,10 @@ export function installSessions({ app, io, config, store, sessions, getSnapshot,
       setControl(socket.id, info, 0);
       record('permission', 'Devolvió el control de planta.', session.name);
     });
-    socket.on('disconnect', () => identities.delete(socket.id));
+    socket.on('disconnect', () => {
+      identities.get(socket.id)?.activeTurn?.controller.abort();
+      identities.delete(socket.id);
+    });
   }
   return {
     attach,
