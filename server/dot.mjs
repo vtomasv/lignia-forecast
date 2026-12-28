@@ -275,16 +275,22 @@ export async function askDot(config, session, data, decisions = []) {
     (!result.source || result.source === 'udec') &&
     (!local.source || requested)
   ) {
-    const ids = negotiate(data.metadata);
-    const panel = composePanel(target, catalog, ids, data.context.turnId);
-    if (panel) {
-      result.panel = panel;
+    if (session.canvas) {
+      // The private Canvas reads the destination again using its own V2 offer.
       result.selection = analysis || result.patch || { view: target.view };
-      if (target.view === 'consumo' && !ids.includes(productFor(target.view).catalog) && result.patch)
-        result.patch = { ...result.patch, table: true };
-    } else if (result.patch) {
       delete result.patch;
-      result.reason = 'Tu versión admite solo texto para esta consulta. Conservé la vista actual.';
+    } else {
+      const ids = negotiate(data.metadata);
+      const panel = composePanel(target, catalog, ids, data.context.turnId);
+      if (panel) {
+        result.panel = panel;
+        result.selection = analysis || result.patch || { view: target.view };
+        if (target.view === 'consumo' && !ids.includes(productFor(target.view).catalog) && result.patch)
+          result.patch = { ...result.patch, table: true };
+      } else if (result.patch) {
+        delete result.patch;
+        result.reason = 'Tu versión admite solo texto para esta consulta. Conservé la vista actual.';
+      }
     }
   }
   if (!blocked && !result.draft && !result.decision && target.proactivity !== 'low') {

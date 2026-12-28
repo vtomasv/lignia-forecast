@@ -1617,3 +1617,11 @@ b {
     margin-top: 4px;
   }
 }
+.room-entry {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  color:var(--forest);background:var(--sage);font-size:13px;font-weight:700;
+  min-height:34px;border-radius:8px;padding:0 11px;text-decoration:none;
+}
+.room-entry:hover {background:#d4e5c6;}
+@media(max-width:1230px){.room-entry span{display:none}.room-entry{padding:0;width:32px;min-height:32px}}
+@media(max-width:455px){.head-actions{gap:5px}.top:has(.room-entry) .brand>span:last-child{display:none}}

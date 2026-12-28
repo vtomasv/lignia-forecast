@@ -2,6 +2,8 @@
 
 Dashboard de planta para el taller de CMPC. Una pantalla muestra la operación compartida. Cada visitante escanea el QR, elige un rol y abre **Dot** para pedir un análisis, explorar en privado, usar la voz, registrar decisiones o crear avisos. Con las [skills de Dot](docs/SKILLS.md) puede describir por voz cómo quiere leer una señal y qué puntos destacar en su navegador.
 
+**Para mostrar las siete decisiones**, abre [Canvas de CMPC](http://localhost:4173/canvas) y elige **Guía**. Incluye perfiles de prueba, Plywood, S31, inspector de A2UI y A2A, ensayos de errores, mediciones, calculadora y acta en CSV. Consulta el [guion y los límites de la demostración](docs/CANVAS.md).
+
 ![Canvas de Lignia con S31, Dot y la ficha del pronóstico](docs/screenshots/17-panel-skills.png)
 
 **Una instancia nueva abre Forecast con el sensor S31.** La pantalla recupera la última selección de la planta al reiniciar. El botón **Plywood** conduce a los datos de CMPC y **Forecast** permite volver al simulador. En el menú de tres puntos están las nueve vistas.

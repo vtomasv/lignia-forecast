@@ -1,0 +1,149 @@
+[
+  {
+    "name": "D1 Espacios",
+    "title": "¿Qué puede ver cada persona?",
+    "intro": "Separar conversación, panel de datos y seguimiento por perfil.",
+    "items": [
+      [
+        "Cómo demostrarlo",
+        "En Ana, ajusta la referencia y pregunta por junio. Cambia a Luis y después al Muro. Vuelve a Ana."
+      ],
+      [
+        "Qué observar",
+        "El Muro conserva solo datos públicos. El chat, la referencia y los acuses pertenecen al perfil de esta pestaña."
+      ],
+      [
+        "Fundamento",
+        "La planta necesita una proyección propia para evitar que una pregunta personal reemplace la señal del equipo."
+      ]
+    ],
+    "refs": "zhang atzl amershi horvitz authz wcag",
+    "motion": "Separar conversación, panel de datos y seguimiento por perfil."
+  },
+  {
+    "name": "D2 Catálogo",
+    "title": "¿Cuándo necesita el modelo un componente nuevo?",
+    "intro": "Adoptar tabla, aviso y enlace. Reservar propuesta y confirmación para perfiles autorizados.",
+    "items": [
+      [
+        "Cómo demostrarlo",
+        "Abre Plywood y revisa la tabla, la advertencia y el enlace. En S31, abre una revisión y cancela."
+      ],
+      [
+        "Qué observar",
+        "DataTable, Alert y DashboardLink acompañan la lectura. ActionButton y ConfirmationCard requieren permiso y una ocurrencia vigente."
+      ],
+      [
+        "Fundamento",
+        "El modelo puede sugerir una intención. El servidor elige la plantilla y el navegador acepta solo componentes ya registrados."
+      ]
+    ],
+    "refs": "ui catalog zod echarts react json theater mac express decisions",
+    "motion": "Adoptar tabla, aviso y enlace. Reservar propuesta y confirmación para perfiles autorizados."
+  },
+  {
+    "name": "D3 Producto",
+    "title": "¿Cómo incorporar otro producto sin cambiar el orquestador?",
+    "intro": "Negociar el paquete y la versión de cada producto en cada lectura.",
+    "items": [
+      [
+        "Cómo demostrarlo",
+        "Cambia entre la oferta completa, la base, la extensión anterior y la ausencia de oferta. Abre el inspector y repite una lectura."
+      ],
+      [
+        "Qué observar",
+        "La curva da paso a la tabla y después a texto. Cambiar de interfaz conserva los valores y puede reutilizar la consulta durante 30 s."
+      ],
+      [
+        "Fundamento",
+        "Cada adaptador A2A devuelve una proyección comprobable. El coordinador negocia el catálogo A2UI y crea una superficie nueva para el turno."
+      ]
+    ],
+    "refs": "ext ui a2a life catalog mcp js react express decisions scale mast",
+    "motion": "Negociar el paquete y la versión de cada producto en cada lectura."
+  },
+  {
+    "name": "D4 Contexto",
+    "title": "¿Qué impide aplicar un turno a otra línea?",
+    "intro": "Verificar identidad, turno, revisión y selección antes de publicar.",
+    "items": [
+      [
+        "Cómo demostrarlo",
+        "En Ensayar, elige Respuesta tardía. El ejemplo cambia de producto mientras Dot procesa la consulta."
+      ],
+      [
+        "Qué observar",
+        "El resultado anterior se descarta. Puedes volver al origen sin perder el hilo ni aplicar su respuesta sobre el otro producto."
+      ],
+      [
+        "Fundamento",
+        "Una coincidencia de texto no identifica una vista. También importan el producto, las entidades, el período, la versión del tablero y los permisos."
+      ]
+    ],
+    "refs": "a2a auth authz http rls fire zod",
+    "motion": "Verificar identidad, turno, revisión y selección antes de publicar."
+  },
+  {
+    "name": "D5 Navegación",
+    "title": "¿Cómo mantener el hilo sin arrastrar permisos?",
+    "intro": "Conservar el hilo y volver a validar cada destino.",
+    "items": [
+      [
+        "Cómo demostrarlo",
+        "Pregunta por la Línea 2 de junio, abre su panel y navega a S31. Usa Atrás. Prueba Enlace inválido."
+      ],
+      [
+        "Qué observar",
+        "Atrás restaura la selección. El enlace inválido conserva el último panel y la conversación."
+      ],
+      [
+        "Fundamento",
+        "La URL contiene filtros públicos. La sesión acredita los permisos. El servicio genera un contexto distinto para cada producto del mismo hilo."
+      ]
+    ],
+    "refs": "df2 mem life historyapi url fire rls context",
+    "motion": "Conservar el hilo y volver a validar cada destino."
+  },
+  {
+    "name": "D6 Acciones",
+    "title": "¿Cómo demostrar un solo acuse ante reintentos?",
+    "intro": "Registrar un acuse por usuario y ocurrencia con comprobante recuperable.",
+    "items": [
+      [
+        "Cómo demostrarlo",
+        "En S31, prueba una propuesta vencida. Luego confirma una revisión vigente y consulta el comprobante. Genera otra ocurrencia para repetir."
+      ],
+      [
+        "Qué observar",
+        "Vencimiento y cancelación no crean registros. Un segundo envío de la misma confirmación devuelve el mismo comprobante."
+      ],
+      [
+        "Fundamento",
+        "La transacción vive en SQLite y afecta únicamente al simulador. Una escritura externa requiere autorizaciones, auditoría y reconciliación propias."
+      ]
+    ],
+    "refs": "ui a2a life guard auth aws outbox ot graph tau",
+    "motion": "Registrar un acuse por usuario y ocurrencia con comprobante recuperable."
+  },
+  {
+    "name": "D7 Experiencia",
+    "title": "¿Cuándo preguntar, reintentar o detenerse?",
+    "intro": "Aclarar la intención, explicar los límites y recuperar los fallos sin perder la vista.",
+    "items": [
+      [
+        "Cómo demostrarlo",
+        "Prueba Pregunta ambigua y elige Línea 2. Ensaya el límite horario y Producto sin respuesta. Reintenta y evalúa la respuesta."
+      ],
+      [
+        "Qué observar",
+        "Dot solicita la serie, indica la granularidad mensual o permite reintentar sin cambiar silenciosamente los filtros. La valoración se puede corregir."
+      ],
+      [
+        "Fundamento",
+        "Se guarda la evaluación junto al identificador de respuesta. Dar una valoración no modifica automáticamente la política de acceso ni el modelo."
+      ]
+    ],
+    "refs": "clamber ask interrupt amershi wcag errors sse a2a life",
+    "motion": "Aclarar la intención, explicar los límites y recuperar los fallos sin perder la vista."
+  }
+]

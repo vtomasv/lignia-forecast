@@ -170,7 +170,8 @@ export function createLigniaServer({
       req.accepts('html') &&
       existsSync(indexPath)
     ) {
-      return res.sendFile(indexPath);
+      // Resolve only the entry file relative to dist. The workspace itself may be hidden.
+      return res.sendFile('index.html', { root: staticDir });
     }
     return res.status(404).json({
       error: existsSync(indexPath)

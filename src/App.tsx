@@ -463,6 +463,17 @@ export default function App() {
             {sim ? 'Línea 2' : d?.context.process}
           </div>
           <div className="head-actions">
+            {!wall && (
+              <a
+                className="room-entry"
+                href="/canvas"
+                aria-label="Abrir Canvas de demostración"
+                title="Abrir Canvas de demostración"
+              >
+                <LayoutDashboard size={16} />
+                <span>Canvas</span>
+              </a>
+            )}
             <button
               className={'connection' + (app.connected ? '' : ' offline')}
               onClick={() => !wall && setModal('activity')}
